@@ -52,8 +52,7 @@ public sealed class GetPostCommentById(IAppDbContext db)
 
 public sealed class CreatePostComment(
     IAppDbContext db,
-    IValidator<CreatePostCommentRequest> validator,
-    TimeProvider timeProvider)
+    IValidator<CreatePostCommentRequest> validator)
 {
     public async Task<PostCommentResponse> HandleAsync(
         Guid postId,
@@ -70,8 +69,7 @@ public sealed class CreatePostComment(
         var comment = PostComment.Create(
             postId,
             request.AuthorName,
-            request.Content,
-            timeProvider.GetUtcNow());
+            request.Content);
 
         db.PostComments.Add(comment);
         await db.SaveChangesAsync(cancellationToken);

@@ -45,6 +45,10 @@ tests/
 - Add a feature as `Application/<Feature>/<UseCase>.cs` (handler + validator), map it in `Api/Endpoints/<Feature>Endpoints.cs`, and register the handler in `Application/DependencyInjection.cs`.
 - Validation errors return `400` ValidationProblem, `NotFoundException` returns `404`, and everything else returns `500` ProblemDetails (see `GlobalExceptionHandler`).
 - Multi-school support: when it's needed, add `SchoolId` to `Domain/Common/Entity.cs` plus an EF global query filter in `AppDbContext`.
+- Audit fields are automatic. Every `Entity` gets `CreatedAt/CreatedByUserId`, `UpdatedAt/UpdatedByUserId` and `DeletedAt/DeletedByUserId`, set on save by `AuditSaveChangesInterceptor` from `IActorContext` (the current user, or the system actor). Never set them by hand, and never put them in request DTOs.
+- Deletes are soft. `db.Remove(entity)` sets `DeletedAt`, and the `"SoftDelete"` query filter hides the row. Use `IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])` to see deleted rows. Unique indexes on soft-deletable tables need `.HasFilter("\"DeletedAt\" IS NULL")`.
+- Background jobs and maintenance commands call `IActorContext.UseSystemActor()` on their own DI scope, so their changes are recorded as the system, never as a real user.
+- `ExecuteUpdate`, `ExecuteDelete` and raw SQL bypass the interceptor. If you use them, set the audit columns yourself.
 
 ### Quick start: whole backend in one command (Podman or Docker)
 

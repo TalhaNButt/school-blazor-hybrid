@@ -5,7 +5,7 @@ using MyHybridApp2.Shared.Posts;
 
 namespace MyHybridApp2.Application.Posts;
 
-public sealed class CreatePost(IAppDbContext db, IValidator<CreatePostRequest> validator, TimeProvider timeProvider)
+public sealed class CreatePost(IAppDbContext db, IValidator<CreatePostRequest> validator)
 {
     public async Task<PostResponse> HandleAsync(CreatePostRequest request, CancellationToken cancellationToken)
     {
@@ -15,8 +15,7 @@ public sealed class CreatePost(IAppDbContext db, IValidator<CreatePostRequest> v
             request.AuthorName,
             request.ContentText,
             request.MediaUrl,
-            request.MediaType,
-            timeProvider.GetUtcNow().UtcDateTime);
+            request.MediaType);
 
         db.Posts.Add(post);
         await db.SaveChangesAsync(cancellationToken);

@@ -12,7 +12,7 @@ public sealed class CreatePostTests
     public async Task HandleAsync_ValidRequest_PersistsPostAndMapsType()
     {
         await using var db = TestDbContext.Create();
-        var handler = new CreatePost(db, _validator, TimeProvider.System);
+        var handler = new CreatePost(db, _validator);
 
         var result = await handler.HandleAsync(
             new CreatePostRequest("Jane", "Sunset", "https://example.com/a.jpg", "image/jpeg"),
@@ -27,7 +27,7 @@ public sealed class CreatePostTests
     public async Task HandleAsync_InvalidRequest_ThrowsValidationException()
     {
         await using var db = TestDbContext.Create();
-        var handler = new CreatePost(db, _validator, TimeProvider.System);
+        var handler = new CreatePost(db, _validator);
 
         await Assert.ThrowsAsync<ValidationException>(() =>
             handler.HandleAsync(new CreatePostRequest("", null, null, null), TestContext.Current.CancellationToken));

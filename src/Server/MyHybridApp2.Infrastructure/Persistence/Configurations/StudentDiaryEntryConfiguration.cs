@@ -17,7 +17,9 @@ internal sealed class StudentDiaryEntryConfiguration : IEntityTypeConfiguration<
         builder.Property(entry => entry.RecordDate).IsRequired();
         builder.Property(entry => entry.Entry).HasMaxLength(StudentDiaryEntry.EntryMaxLength).IsRequired();
         builder.Property(entry => entry.UpdatedAt).IsRequired();
-        builder.HasIndex(entry => new { entry.SchoolId, entry.SectionId, entry.StudentId, entry.RecordDate }).IsUnique();
+        builder.HasIndex(entry => new { entry.SchoolId, entry.SectionId, entry.StudentId, entry.RecordDate })
+            .IsUnique()
+            .HasFilter("\"DeletedAt\" IS NULL");
         builder.HasIndex(entry => new { entry.SchoolId, entry.SectionId, entry.RecordDate });
     }
 }

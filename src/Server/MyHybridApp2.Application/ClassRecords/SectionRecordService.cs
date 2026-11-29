@@ -30,8 +30,7 @@ public interface ISectionRecordService
 public sealed class SectionRecordService(
     IAppDbContext db,
     IValidator<SaveSectionAttendanceRequest> attendanceValidator,
-    IValidator<SaveSectionDiaryRequest> diaryValidator,
-    TimeProvider timeProvider) : ISectionRecordService
+    IValidator<SaveSectionDiaryRequest> diaryValidator) : ISectionRecordService
 {
     private static readonly Dictionary<string, Dictionary<string, DemoSection>> Sections =
         new Dictionary<string, Dictionary<string, DemoSection>>(StringComparer.OrdinalIgnoreCase)
@@ -127,13 +126,12 @@ public sealed class SectionRecordService(
                 item.RecordDate == request.RecordDate)
             .ToListAsync(cancellationToken);
         var existingByStudent = records.ToDictionary(item => item.StudentId, StringComparer.Ordinal);
-        var updatedAt = timeProvider.GetUtcNow();
 
         foreach (var student in Students)
         {
             if (existingByStudent.TryGetValue(student.Id, out var attendance))
             {
-                attendance.Update(updates[student.Id], updatedAt);
+                attendance.Update(updates[student.Id]);
             }
             else
             {
@@ -142,8 +140,7 @@ public sealed class SectionRecordService(
                     section.Id,
                     student.Id,
                     request.RecordDate,
-                    updates[student.Id],
-                    updatedAt));
+                    updates[student.Id]));
             }
         }
 
@@ -176,13 +173,12 @@ public sealed class SectionRecordService(
                 request.StudentIds.Contains(item.StudentId))
             .ToListAsync(cancellationToken);
         var existingByStudent = existingEntries.ToDictionary(item => item.StudentId, StringComparer.Ordinal);
-        var updatedAt = timeProvider.GetUtcNow();
 
         foreach (var studentId in request.StudentIds)
         {
             if (existingByStudent.TryGetValue(studentId, out var diaryEntry))
             {
-                diaryEntry.Update(request.Entry, updatedAt);
+                diaryEntry.Update(request.Entry);
             }
             else
             {
@@ -191,8 +187,7 @@ public sealed class SectionRecordService(
                     section.Id,
                     studentId,
                     request.RecordDate,
-                    request.Entry,
-                    updatedAt));
+                    request.Entry));
             }
         }
 

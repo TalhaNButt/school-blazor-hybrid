@@ -17,7 +17,9 @@ internal sealed class StudentAttendanceConfiguration : IEntityTypeConfiguration<
         builder.Property(attendance => attendance.RecordDate).IsRequired();
         builder.Property(attendance => attendance.IsPresent).IsRequired();
         builder.Property(attendance => attendance.UpdatedAt).IsRequired();
-        builder.HasIndex(attendance => new { attendance.SchoolId, attendance.SectionId, attendance.StudentId, attendance.RecordDate }).IsUnique();
+        builder.HasIndex(attendance => new { attendance.SchoolId, attendance.SectionId, attendance.StudentId, attendance.RecordDate })
+            .IsUnique()
+            .HasFilter("\"DeletedAt\" IS NULL");
         builder.HasIndex(attendance => new { attendance.SchoolId, attendance.SectionId, attendance.RecordDate });
     }
 }

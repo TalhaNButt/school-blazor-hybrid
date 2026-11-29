@@ -14,12 +14,11 @@ public sealed class Post : Entity
     public string? ContentText { get; private set; }
     public string? MediaUrl { get; private set; }
     public string? MediaType { get; private set; }
-    public DateTime CreatedAt { get; private set; }
     public int LikeCount { get; private set; }
     public int ShareCount { get; private set; }
     public int FavoriteCount { get; private set; }
 
-    public static Post Create(string authorName, string? contentText, string? mediaUrl, string? mediaType, DateTime createdAtUtc)
+    public static Post Create(string authorName, string? contentText, string? mediaUrl, string? mediaType)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(authorName);
 
@@ -28,8 +27,7 @@ public sealed class Post : Entity
             AuthorName = authorName.Trim(),
             ContentText = contentText,
             MediaUrl = mediaUrl,
-            MediaType = mediaType,
-            CreatedAt = createdAtUtc
+            MediaType = mediaType
         };
     }
 

@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using MyHybridApp2.Application.Abstractions;
 using MyHybridApp2.Infrastructure.Persistence;
+using MyHybridApp2.Infrastructure.Persistence.Auditing;
 
 namespace MyHybridApp2.Infrastructure;
 
@@ -15,7 +17,14 @@ public static class DependencyInjection
                 "Connection string 'Default' not found. Set it via user secrets: " +
                 "dotnet user-secrets set \"ConnectionStrings:Default\" \"Host=localhost;...\" --project src/Server/MyHybridApp2.Api");
 
-        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+        // Anonymous until an identity module registers the real current user.
+        services.TryAddScoped<ICurrentUser, AnonymousCurrentUser>();
+        services.AddScoped<IActorContext, ActorContext>();
+        services.AddScoped<AuditSaveChangesInterceptor>();
+
+        services.AddDbContext<AppDbContext>((serviceProvider, options) => options
+            .UseNpgsql(connectionString)
+            .AddInterceptors(serviceProvider.GetRequiredService<AuditSaveChangesInterceptor>()));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");

@@ -8,15 +8,15 @@ namespace MyHybridApp2.Application.Tests.Posts;
 public sealed class PostCommentsTests
 {
     [Fact]
-    public async Task CreateAndGetComments_PreservesPostAuthorContentAndTimestamp()
+    public async Task CreateAndGetComments_PreservesPostAuthorAndContent()
     {
         await using var db = TestDbContext.Create();
-        var post = Post.Create("Jane", "A post", null, null, DateTime.UtcNow);
+        var post = Post.Create("Jane", "A post", null, null);
         db.Posts.Add(post);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var request = new CreatePostCommentRequest(" Alex Johnson ", " A comment ");
-        var create = new CreatePostComment(db, new CreatePostCommentRequestValidator(), TimeProvider.System);
+        var create = new CreatePostComment(db, new CreatePostCommentRequestValidator());
         var created = await create.HandleAsync(post.Id, request, TestContext.Current.CancellationToken);
 
         var comments = await new GetPostComments(db).HandleAsync(post.Id, TestContext.Current.CancellationToken);
@@ -28,7 +28,6 @@ public sealed class PostCommentsTests
         Assert.Equal(post.Id, created.PostId);
         Assert.Equal("Alex Johnson", created.AuthorName);
         Assert.Equal("A comment", created.Content);
-        Assert.NotEqual(default, created.CreatedAt);
         Assert.Equal(created, Assert.Single(comments));
         Assert.Equal(created, fetched);
     }
@@ -46,12 +45,12 @@ public sealed class PostCommentsTests
     public async Task GetPostsAndPostById_IncludeCommentCounts()
     {
         await using var db = TestDbContext.Create();
-        var postWithComments = Post.Create("Jane", "A post", null, null, DateTime.UtcNow);
-        var postWithoutComments = Post.Create("Sam", "Another post", null, null, DateTime.UtcNow.AddMinutes(-1));
+        var postWithComments = Post.Create("Jane", "A post", null, null);
+        var postWithoutComments = Post.Create("Sam", "Another post", null, null);
         db.Posts.AddRange(postWithComments, postWithoutComments);
         db.PostComments.AddRange(
-            PostComment.Create(postWithComments.Id, "Alex", "First", DateTimeOffset.UtcNow),
-            PostComment.Create(postWithComments.Id, "Sam", "Second", DateTimeOffset.UtcNow));
+            PostComment.Create(postWithComments.Id, "Alex", "First"),
+            PostComment.Create(postWithComments.Id, "Sam", "Second"));
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var posts = await new GetPosts(db).HandleAsync(TestContext.Current.CancellationToken);

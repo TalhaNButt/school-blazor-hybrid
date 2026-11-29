@@ -10,7 +10,7 @@ public sealed class InteractWithPostTests
     public async Task Like_ThenUnlike_ReturnsToZero_AndNeverGoesNegative()
     {
         await using var db = TestDbContext.Create();
-        var post = Post.Create("Jane", "Hello", null, null, DateTime.UtcNow);
+        var post = Post.Create("Jane", "Hello", null, null);
         db.Posts.Add(post);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         var handler = new InteractWithPost(db);

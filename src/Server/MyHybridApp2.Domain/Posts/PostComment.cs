@@ -12,9 +12,8 @@ public sealed class PostComment : Entity
     public Guid PostId { get; private set; }
     public string AuthorName { get; private set; } = string.Empty;
     public string Content { get; private set; } = string.Empty;
-    public DateTimeOffset CreatedAt { get; private set; }
 
-    public static PostComment Create(Guid postId, string authorName, string content, DateTimeOffset createdAt)
+    public static PostComment Create(Guid postId, string authorName, string content)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(authorName);
         ArgumentException.ThrowIfNullOrWhiteSpace(content);
@@ -23,8 +22,7 @@ public sealed class PostComment : Entity
         {
             PostId = postId,
             AuthorName = authorName.Trim(),
-            Content = content.Trim(),
-            CreatedAt = createdAt
+            Content = content.Trim()
         };
     }
 }

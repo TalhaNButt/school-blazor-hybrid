@@ -148,6 +148,5 @@ public sealed class SectionRecordServiceTests
         new(
             db,
             new SaveSectionAttendanceRequestValidator(),
-            new SaveSectionDiaryRequestValidator(),
-            TimeProvider.System);
+            new SaveSectionDiaryRequestValidator());
 }

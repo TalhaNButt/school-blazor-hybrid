@@ -15,28 +15,24 @@ public sealed class StudentAttendance : Entity
     public string StudentId { get; private set; } = string.Empty;
     public DateOnly RecordDate { get; private set; }
     public bool IsPresent { get; private set; }
-    public DateTimeOffset UpdatedAt { get; private set; }
 
     public static StudentAttendance Create(
         string schoolId,
         string sectionId,
         string studentId,
         DateOnly recordDate,
-        bool isPresent,
-        DateTimeOffset updatedAt) =>
+        bool isPresent) =>
         new()
         {
             SchoolId = schoolId,
             SectionId = sectionId,
             StudentId = studentId,
             RecordDate = recordDate,
-            IsPresent = isPresent,
-            UpdatedAt = updatedAt
+            IsPresent = isPresent
         };
 
-    public void Update(bool isPresent, DateTimeOffset updatedAt)
+    public void Update(bool isPresent)
     {
         IsPresent = isPresent;
-        UpdatedAt = updatedAt;
     }
 }

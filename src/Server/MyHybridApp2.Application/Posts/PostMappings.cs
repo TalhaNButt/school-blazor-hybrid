@@ -12,7 +12,7 @@ internal static class PostMappings
         post.ContentText,
         post.MediaUrl,
         post.MediaType,
-        post.CreatedAt,
+        post.CreatedAt.UtcDateTime,
         post.LikeCount,
         post.ShareCount,
         post.FavoriteCount,
