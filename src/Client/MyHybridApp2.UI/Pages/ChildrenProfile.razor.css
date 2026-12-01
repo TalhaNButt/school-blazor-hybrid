@@ -32,6 +32,30 @@
     color: #526177;
 }
 
+.children-profile-selector {
+    display: grid;
+    width: min(100%, 520px);
+    gap: 0.45rem;
+    margin: 0 auto 1.25rem;
+}
+
+.children-profile-selector label {
+    color: #344861;
+    font-size: 0.88rem;
+    font-weight: 650;
+}
+
+.children-profile-selector .form-select {
+    min-height: 2.8rem;
+    border-color: #dce4ee;
+    color: #263b55;
+}
+
+.children-profile-selector small {
+    color: #66778d;
+    font-size: 0.78rem;
+}
+
 .profile-avatar-container {
     display: flex;
     justify-content: center;
@@ -151,6 +175,118 @@
     margin: 1rem 0;
     color: #66778d;
     font-size: 0.88rem;
+}
+
+.associated-contacts + .associated-contacts {
+    margin-top: 1.25rem;
+}
+
+.associated-contacts__heading {
+    margin: 0 0 0.65rem;
+    color: #344861;
+    font-size: 0.92rem;
+    font-weight: 650;
+}
+
+.associated-contacts__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 0.65rem;
+}
+
+.associated-contact {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem;
+    border: 1px solid #e6ebf2;
+    border-radius: 10px;
+    background: #f9fafc;
+}
+
+.associated-contact__avatar {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: 1px solid #e1e8f0;
+    border-radius: 50%;
+    background: #e8f0fb;
+    object-fit: cover;
+}
+
+.associated-contact__details {
+    display: grid;
+    min-width: 0;
+    gap: 0.25rem;
+}
+
+.associated-contact__details strong {
+    overflow: hidden;
+    color: #263b55;
+    font-size: 0.88rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.associated-contact__details a {
+    color: #526a8d;
+    font-size: 0.82rem;
+    text-decoration: none;
+}
+
+.associated-contact__details a:hover {
+    text-decoration: underline;
+}
+
+.school-card-information {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 1.1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid #e6ebf2;
+    border-radius: 10px;
+    background: #f9fafc;
+}
+
+.school-card-information__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #344861;
+}
+
+.school-card-status {
+    display: inline-grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 750;
+    line-height: 1;
+}
+
+.school-card-status--issued {
+    background: #27814f;
+}
+
+.school-card-status--not-issued {
+    background: #c63737;
+}
+
+.school-card-information__date {
+    margin: 0;
+    color: #526177;
+    font-size: 0.88rem;
+}
+
+.school-card-information__date time {
+    color: #263b55;
+    font-weight: 600;
 }
 
 .fee-payment-summary {

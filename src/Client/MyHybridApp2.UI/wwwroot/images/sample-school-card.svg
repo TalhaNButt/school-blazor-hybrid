@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="480" viewBox="0 0 760 480">
+  <rect width="760" height="480" rx="28" fill="#f3f7fc"/>
+  <rect x="14" y="14" width="732" height="452" rx="22" fill="#fff" stroke="#d8e3f0" stroke-width="4"/>
+  <path d="M16 38a22 22 0 0 1 22-22h684a22 22 0 0 1 22 22v105H16z" fill="#173f70"/>
+  <circle cx="92" cy="82" r="36" fill="#fff" opacity=".16"/>
+  <path d="M92 52 101 73l23 2-17 15 5 23-20-12-20 12 5-23-17-15 23-2z" fill="#fff"/>
+  <text x="150" y="75" fill="#fff" font-family="Arial, sans-serif" font-size="29" font-weight="700">SCHOOL ID CARD</text>
+  <text x="150" y="111" fill="#dbe8f7" font-family="Arial, sans-serif" font-size="18" letter-spacing="3">STUDENT IDENTIFICATION</text>
+  <circle cx="150" cy="273" r="72" fill="#e8f0fb"/>
+  <circle cx="150" cy="250" r="25" fill="#7898bc"/>
+  <path d="M102 323c5-32 22-49 48-49s43 17 48 49" fill="#7898bc"/>
+  <text x="260" y="225" fill="#64758a" font-family="Arial, sans-serif" font-size="17" letter-spacing="2">STUDENT NAME</text>
+  <text x="260" y="261" fill="#20354f" font-family="Arial, sans-serif" font-size="30" font-weight="700">Sample Student</text>
+  <text x="260" y="310" fill="#64758a" font-family="Arial, sans-serif" font-size="17" letter-spacing="2">GRADE</text>
+  <text x="260" y="344" fill="#20354f" font-family="Arial, sans-serif" font-size="24" font-weight="700">Grade 5</text>
+  <text x="518" y="310" fill="#64758a" font-family="Arial, sans-serif" font-size="17" letter-spacing="2">ID NUMBER</text>
+  <text x="518" y="344" fill="#20354f" font-family="Arial, sans-serif" font-size="24" font-weight="700">ST-2026-001</text>
+  <path d="M44 390h672" stroke="#e4ebf3" stroke-width="2"/>
+  <text x="48" y="429" fill="#526a8d" font-family="Arial, sans-serif" font-size="16">SAMPLE CARD FOR DEMONSTRATION</text>
+</svg>

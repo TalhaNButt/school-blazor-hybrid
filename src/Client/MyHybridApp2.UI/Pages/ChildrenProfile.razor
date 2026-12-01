@@ -7,13 +7,27 @@
     <header class="profile-page__header">
         <p class="profile-page__eyebrow">ACCOUNT</p>
         <h1><span aria-hidden="true">🧒</span> Children Profile</h1>
-        <p class="profile-page__intro">View personal information.</p>
+        <p class="profile-page__intro">Viewing demo profile for @SelectedChild.Name.</p>
     </header>
+
+    <div class="children-profile-selector">
+        <label for="child-profile-selector">Select a child</label>
+        <select id="child-profile-selector"
+                class="form-select"
+                @bind="_selectedChildId"
+                @bind:after="HandleChildChanged">
+            @foreach (var child in Children)
+            {
+                <option value="@child.Id">@child.Name</option>
+            }
+        </select>
+        <small>Sample profiles are shown for demonstration.</small>
+    </div>
 
     <div class="profile-avatar-container">
         <img class="profile-avatar"
-             src="https://ui-avatars.com/api/?name=Child+Profile&background=e8f0fb&color=315b91&size=192"
-             alt="Children profile image"
+             src="@GetContactAvatar(SelectedChild.Name)"
+             alt="@($"{SelectedChild.Name} profile image")"
              draggable="false" />
     </div>
 
@@ -35,31 +49,31 @@
                 <div class="profile-fields">
                     <div class="profile-field">
                         <label for="child-first-name">First name</label>
-                        <input id="child-first-name" class="form-control" type="text" placeholder="Not available" readonly />
+                        <input id="child-first-name" class="form-control" type="text" value="@SelectedChild.FirstName" readonly />
                     </div>
                     <div class="profile-field">
                         <label for="child-middle-name">Middle name</label>
-                        <input id="child-middle-name" class="form-control" type="text" placeholder="Not available" readonly />
+                        <input id="child-middle-name" class="form-control" type="text" value="@SelectedChild.MiddleName" readonly />
                     </div>
                     <div class="profile-field">
                         <label for="child-last-name">Last name</label>
-                        <input id="child-last-name" class="form-control" type="text" placeholder="Not available" readonly />
+                        <input id="child-last-name" class="form-control" type="text" value="@SelectedChild.LastName" readonly />
                     </div>
                     <div class="profile-field">
                         <label for="child-gender">Gender</label>
-                        <input id="child-gender" class="form-control" type="text" placeholder="Not available" readonly />
+                        <input id="child-gender" class="form-control" type="text" value="@SelectedChild.Gender" readonly />
                     </div>
                     <div class="profile-field">
                         <label for="child-blood-group">Blood group</label>
-                        <input id="child-blood-group" class="form-control" type="text" placeholder="Not available" readonly />
+                        <input id="child-blood-group" class="form-control" type="text" value="@SelectedChild.BloodGroup" readonly />
                     </div>
                     <div class="profile-field">
                         <label for="child-date-of-birth">Date of birth</label>
-                        <input id="child-date-of-birth" class="form-control" type="text" placeholder="Not available" readonly />
+                        <input id="child-date-of-birth" class="form-control" type="text" value="@SelectedChild.DateOfBirth.ToString("dd MMM yyyy")" readonly />
                     </div>
                     <div class="profile-field">
                         <label for="child-email">Email address</label>
-                        <input id="child-email" class="form-control" type="email" placeholder="Not available" readonly />
+                        <input id="child-email" class="form-control" type="email" value="@SelectedChild.EmailAddress" readonly />
                     </div>
                 </div>
             </div>
@@ -78,12 +92,102 @@
                 <div class="profile-fields">
                     <div class="profile-field">
                         <label for="child-academic-institute">Academic institute</label>
-                        <input id="child-academic-institute" class="form-control" type="text" placeholder="Not available" readonly />
+                        <input id="child-academic-institute" class="form-control" type="text" value="@SelectedChild.AcademicInstitute" readonly />
                     </div>
                     <div class="profile-field">
                         <label for="child-academic-degree">Class/Section</label>
-                        <input id="child-academic-degree" class="form-control" type="text" placeholder="Not available" readonly />
+                        <input id="child-academic-degree" class="form-control" type="text" value="@SelectedChild.ClassSection" readonly />
                     </div>
+                </div>
+            </div>
+        </details>
+
+    </section>
+
+    <section class="children-profile-group" aria-labelledby="children-parents-guardians-heading">
+        <h2 id="children-parents-guardians-heading" class="children-profile-group__heading">
+            <span class="children-profile-group__icon" aria-hidden="true">👪</span>
+            <span>Parents and Guardians</span>
+        </h2>
+        <p class="profile-section__description">Associated contacts are sample information for demonstration.</p>
+
+        <details class="profile-section">
+            <summary class="profile-section__heading">
+                <span class="profile-section__title">
+                    <span class="profile-section__icon" aria-hidden="true">👨‍👩‍👧</span>
+                    <span>Parents</span>
+                </span>
+                <span class="profile-section__chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="profile-section__content">
+                <div class="associated-contacts__list">
+                    @foreach (var contact in Parents)
+                    {
+                        <article class="associated-contact" @key="contact.Name">
+                            <img class="associated-contact__avatar"
+                                 src="@GetContactAvatar(contact.Name)"
+                                 alt=""
+                                 draggable="false" />
+                            <div class="associated-contact__details">
+                                <strong>@contact.Name</strong>
+                                <a href="tel:@contact.PhoneNumber">@contact.PhoneNumber</a>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </div>
+        </details>
+
+        <details class="profile-section">
+            <summary class="profile-section__heading">
+                <span class="profile-section__title">
+                    <span class="profile-section__icon" aria-hidden="true">🧑‍🤝‍🧑</span>
+                    <span>Guardians</span>
+                </span>
+                <span class="profile-section__chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="profile-section__content">
+                <div class="associated-contacts__list">
+                    @foreach (var contact in Guardians)
+                    {
+                        <article class="associated-contact" @key="contact.Name">
+                            <img class="associated-contact__avatar"
+                                 src="@GetContactAvatar(contact.Name)"
+                                 alt=""
+                                 draggable="false" />
+                            <div class="associated-contact__details">
+                                <strong>@contact.Name</strong>
+                                <a href="tel:@contact.PhoneNumber">@contact.PhoneNumber</a>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </div>
+        </details>
+
+        <details class="profile-section">
+            <summary class="profile-section__heading">
+                <span class="profile-section__title">
+                    <span class="profile-section__icon" aria-hidden="true">🚨</span>
+                    <span>Emergency Contacts</span>
+                </span>
+                <span class="profile-section__chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="profile-section__content">
+                <div class="associated-contacts__list">
+                    @foreach (var contact in EmergencyContacts)
+                    {
+                        <article class="associated-contact" @key="contact.Name">
+                            <img class="associated-contact__avatar"
+                                 src="@GetContactAvatar(contact.Name)"
+                                 alt=""
+                                 draggable="false" />
+                            <div class="associated-contact__details">
+                                <strong>@contact.Name</strong>
+                                <a href="tel:@contact.PhoneNumber">@contact.PhoneNumber</a>
+                            </div>
+                        </article>
+                    }
                 </div>
             </div>
         </details>
@@ -109,23 +213,91 @@
                     <InputFile id="vaccination-document-upload"
                                class="vaccination-upload__input"
                                accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
-                               OnChange="HandleDocumentSelected" />
-                    @if (!string.IsNullOrWhiteSpace(_uploadError))
+                               OnChange="args => HandleDocumentSelected(args, false)" />
+                    @if (!string.IsNullOrWhiteSpace(_vaccinationUploadError))
                     {
-                        <p class="vaccination-upload__error" role="alert">@_uploadError</p>
+                        <p class="vaccination-upload__error" role="alert">@_vaccinationUploadError</p>
                     }
 
-                    <button class="vaccination-preview-button" type="button" @onclick="OpenPreview">
-                        @if (_isPdf)
+                    <button class="vaccination-preview-button" type="button" @onclick="() => OpenPreview(_vaccinationPreview)">
+                        @if (_vaccinationPreview.IsPdf)
                         {
                             <span class="vaccination-preview-button__pdf" aria-hidden="true">PDF</span>
                         }
                         else
                         {
-                            <img class="vaccination-preview-button__image" src="@_previewUrl" alt="" />
+                            <img class="vaccination-preview-button__image" src="@_vaccinationPreview.Url" alt="" />
                         }
                         <span>
-                            <strong>@_previewName</strong>
+                            <strong>@_vaccinationPreview.Name</strong>
+                            <small>Click to preview</small>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </details>
+    </section>
+
+    <section class="children-profile-group" aria-labelledby="children-school-card-heading">
+        <h2 id="children-school-card-heading" class="children-profile-group__heading">
+            <span class="children-profile-group__icon" aria-hidden="true">🎫</span>
+            <span>School Card</span>
+        </h2>
+        <details class="profile-section">
+            <summary class="profile-section__heading">
+                <span class="profile-section__title">
+                    <span class="profile-section__icon" aria-hidden="true">🪪</span>
+                    <span>Student School Card</span>
+                </span>
+                <span class="profile-section__chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="profile-section__content">
+                <p class="profile-section__description">School card status and document are sample information for demonstration.</p>
+                <div class="school-card-information">
+                    <div class="school-card-information__status">
+                        @if (SelectedChild.SchoolCardIssueDate is not null)
+                        {
+                            <span class="school-card-status school-card-status--issued" aria-hidden="true">✓</span>
+                            <strong>Issued</strong>
+                        }
+                        else
+                        {
+                            <span class="school-card-status school-card-status--not-issued" aria-hidden="true">×</span>
+                            <strong>Not issued</strong>
+                        }
+                    </div>
+                    @if (SelectedChild.SchoolCardIssueDate is { } issueDate)
+                    {
+                        <p class="school-card-information__date">
+                            Issue date:
+                            <time datetime="@issueDate.ToString("yyyy-MM-dd")">
+                                @issueDate.ToString("dd MMM yyyy")
+                            </time>
+                        </p>
+                    }
+                </div>
+                <div class="vaccination-upload">
+                    <label class="vaccination-upload__label" for="school-card-document-upload">Upload school card (JPEG, PNG, or PDF)</label>
+                    <InputFile id="school-card-document-upload"
+                               class="vaccination-upload__input"
+                               accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                               OnChange="args => HandleDocumentSelected(args, true)" />
+                    @if (!string.IsNullOrWhiteSpace(_schoolCardUploadError))
+                    {
+                        <p class="vaccination-upload__error" role="alert">@_schoolCardUploadError</p>
+                    }
+
+                    <button class="vaccination-preview-button" type="button" @onclick="() => OpenPreview(_schoolCardPreview)">
+                        @if (_schoolCardPreview.IsPdf)
+                        {
+                            <span class="vaccination-preview-button__pdf" aria-hidden="true">PDF</span>
+                        }
+                        else
+                        {
+                            <img class="vaccination-preview-button__image" src="@_schoolCardPreview.Url" alt="" />
+                        }
+                        <span>
+                            <strong>@_schoolCardPreview.Name</strong>
                             <small>Click to preview</small>
                         </span>
                     </button>
@@ -161,7 +333,7 @@
                         <strong>@PaymentsToDate.Count</strong>
                     </div>
                 </div>
-                <p class="fee-payment-note">Sample payment history for demonstration. Actual payment records are not connected yet.</p>
+                <p class="fee-payment-note">Sample payment history for @SelectedChild.Name. Actual payment records are not connected yet.</p>
                 @if (PaymentsToDate.Count > 0)
                 {
                     <ol class="fee-payment-list" aria-label="Fee payment history">
@@ -192,7 +364,7 @@
     </section>
 </section>
 
-@if (_isPreviewOpen)
+@if (_activePreview is { } preview)
 {
     <div class="vaccination-modal-backdrop" @onclick="ClosePreview">
         <section class="vaccination-modal"
@@ -203,24 +375,24 @@
                  @onkeydown="HandlePreviewKeyDown"
                  tabindex="-1">
             <header class="vaccination-modal__header">
-                <h2 id="vaccination-modal-title">@_previewName</h2>
+                <h2 id="vaccination-modal-title">@preview.Name</h2>
                 <button class="vaccination-modal__close"
                         type="button"
                         aria-label="Close preview"
                         @onclick="ClosePreview">×</button>
             </header>
             <div class="vaccination-modal__content">
-                @if (_isPdf)
+                @if (preview.IsPdf)
                 {
                     <iframe class="vaccination-modal__document"
-                            src="@_previewUrl"
-                            title="Vaccination record preview"></iframe>
+                            src="@preview.Url"
+                            title="@($"{preview.Name} preview")"></iframe>
                 }
                 else
                 {
                     <img class="vaccination-modal__image"
-                         src="@_previewUrl"
-                         alt="Vaccination record preview" />
+                         src="@preview.Url"
+                         alt="@($"{preview.Name} preview")" />
                 }
             </div>
         </section>
@@ -230,45 +402,106 @@
 @code {
     private const long MaximumDocumentSize = 20 * 1024 * 1024;
     private const string SampleImageUrl = "https://picsum.photos/seed/vaccination-record/1200/900";
+    private const string SampleSchoolCardUrl = "images/sample-school-card.svg";
     private static readonly DateOnly GradeYearStart = new(2026, 8, 17);
-    private static readonly FeePayment[] SamplePayments =
+    private static readonly ChildProfile[] Children =
     [
-        new(new DateOnly(2026, 8, 17), "Grade-year admission fee", "2026-001", 25000m),
-        new(new DateOnly(2026, 9, 5), "September tuition fee", "2026-002", 18500m),
-        new(new DateOnly(2026, 10, 5), "October tuition fee", "2026-003", 18500m),
-        new(new DateOnly(2026, 11, 5), "November tuition fee", "2026-004", 18500m)
+        new(
+            "child-mia",
+            "Mia Carter",
+            "Mia",
+            "Rose",
+            "Carter",
+            "Female",
+            "A+",
+            new DateOnly(2017, 4, 12),
+            "mia.carter@example.test",
+            "Maple Grove School",
+            "Grade 4 - A",
+            new DateOnly(2026, 8, 17),
+            [
+                new(new DateOnly(2026, 8, 17), "Grade-year admission fee", "2026-001", 25000m),
+                new(new DateOnly(2026, 9, 5), "September tuition fee", "2026-002", 18500m),
+                new(new DateOnly(2026, 10, 5), "October tuition fee", "2026-003", 18500m),
+                new(new DateOnly(2026, 11, 5), "November tuition fee", "2026-004", 18500m)
+            ]),
+        new(
+            "child-noah",
+            "Noah Carter",
+            "Noah",
+            "James",
+            "Carter",
+            "Male",
+            "O+",
+            new DateOnly(2019, 9, 3),
+            "noah.carter@example.test",
+            "Maple Grove School",
+            "Grade 2 - B",
+            null,
+            [
+                new(new DateOnly(2026, 8, 20), "Grade-year admission fee", "2026-005", 22000m),
+                new(new DateOnly(2026, 9, 7), "September tuition fee", "2026-006", 16000m),
+                new(new DateOnly(2026, 10, 7), "October tuition fee", "2026-007", 16000m)
+            ])
+    ];
+    private static readonly Contact[] Parents =
+    [
+        new("Jordan Carter", "+1 555-0101"),
+        new("Taylor Carter", "+1 555-0102")
+    ];
+    private static readonly Contact[] Guardians =
+    [
+        new("Morgan Lee", "+1 555-0103")
+    ];
+    private static readonly Contact[] EmergencyContacts =
+    [
+        new("Casey Morgan", "+1 555-0104")
     ];
 
-    private string _previewUrl = SampleImageUrl;
-    private string _previewName = "Sample vaccination record";
-    private string? _uploadError;
-    private bool _isPdf;
-    private bool _isPreviewOpen;
+    private DocumentPreview _vaccinationPreview = new(SampleImageUrl, "Sample vaccination record", false);
+    private DocumentPreview _schoolCardPreview = new(SampleSchoolCardUrl, "Sample school card", false);
+    private DocumentPreview? _activePreview;
+    private string? _vaccinationUploadError;
+    private string? _schoolCardUploadError;
+    private string _selectedChildId = Children[0].Id;
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
+    private ChildProfile SelectedChild => Children.First(child => child.Id == _selectedChildId);
+
     private IReadOnlyList<FeePayment> PaymentsToDate =>
-        SamplePayments
+        SelectedChild.Payments
             .Where(payment => payment.PaidOn >= GradeYearStart && payment.PaidOn <= Today)
             .OrderByDescending(payment => payment.PaidOn)
             .ToArray();
 
     private decimal TotalPaid => PaymentsToDate.Sum(payment => payment.Amount);
 
-    private async Task HandleDocumentSelected(InputFileChangeEventArgs args)
+    private static string GetContactAvatar(string name) =>
+        $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(name)}&background=e8f0fb&color=315b91&size=96";
+
+    private void HandleChildChanged()
     {
-        _uploadError = null;
+        _vaccinationPreview = new DocumentPreview(SampleImageUrl, "Sample vaccination record", false);
+        _schoolCardPreview = new DocumentPreview(SampleSchoolCardUrl, "Sample school card", false);
+        _vaccinationUploadError = null;
+        _schoolCardUploadError = null;
+    }
+
+    private async Task HandleDocumentSelected(InputFileChangeEventArgs args, bool isSchoolCard)
+    {
+        SetUploadError(null, isSchoolCard);
         var file = args.File;
 
         if (file.Size == 0)
         {
-            _uploadError = "The selected file is empty.";
+            SetUploadError("The selected file is empty.", isSchoolCard);
             return;
         }
 
         if (file.Size > MaximumDocumentSize)
         {
-            _uploadError = "The file must be 20 MB or smaller.";
+            SetUploadError("The file must be 20 MB or smaller.", isSchoolCard);
             return;
         }
 
@@ -283,7 +516,7 @@
 
         if (contentType is null)
         {
-            _uploadError = "Choose a JPEG, PNG, or PDF file.";
+            SetUploadError("Choose a JPEG, PNG, or PDF file.", isSchoolCard);
             return;
         }
 
@@ -293,19 +526,41 @@
             using var memoryStream = new MemoryStream();
             await fileStream.CopyToAsync(memoryStream);
 
-            _previewUrl = $"data:{contentType};base64,{Convert.ToBase64String(memoryStream.ToArray())}";
-            _previewName = Path.GetFileName(file.Name);
-            _isPdf = contentType == "application/pdf";
+            var preview = new DocumentPreview(
+                $"data:{contentType};base64,{Convert.ToBase64String(memoryStream.ToArray())}",
+                Path.GetFileName(file.Name),
+                contentType == "application/pdf");
+
+            if (isSchoolCard)
+            {
+                _schoolCardPreview = preview;
+            }
+            else
+            {
+                _vaccinationPreview = preview;
+            }
         }
         catch (IOException)
         {
-            _uploadError = "The selected file could not be read. Please try again.";
+            SetUploadError("The selected file could not be read. Please try again.", isSchoolCard);
         }
     }
 
-    private void OpenPreview() => _isPreviewOpen = true;
+    private void SetUploadError(string? error, bool isSchoolCard)
+    {
+        if (isSchoolCard)
+        {
+            _schoolCardUploadError = error;
+        }
+        else
+        {
+            _vaccinationUploadError = error;
+        }
+    }
 
-    private void ClosePreview() => _isPreviewOpen = false;
+    private void OpenPreview(DocumentPreview preview) => _activePreview = preview;
+
+    private void ClosePreview() => _activePreview = null;
 
     private void HandlePreviewKeyDown(KeyboardEventArgs args)
     {
@@ -315,5 +570,24 @@
         }
     }
 
+    private sealed record DocumentPreview(string Url, string Name, bool IsPdf);
+
+    private sealed record ChildProfile(
+        string Id,
+        string Name,
+        string FirstName,
+        string MiddleName,
+        string LastName,
+        string Gender,
+        string BloodGroup,
+        DateOnly DateOfBirth,
+        string EmailAddress,
+        string AcademicInstitute,
+        string ClassSection,
+        DateOnly? SchoolCardIssueDate,
+        FeePayment[] Payments);
+
     private sealed record FeePayment(DateOnly PaidOn, string Description, string ReceiptNumber, decimal Amount);
+
+    private sealed record Contact(string Name, string PhoneNumber);
 }
