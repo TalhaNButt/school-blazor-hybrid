@@ -17,6 +17,19 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
+    public async Task ApiEndpoints_RejectAnonymousRequests()
+    {
+        using var anonymousClient = factory.CreateClient();
+        anonymousClient.DefaultRequestHeaders.Add("X-Test-Anonymous", "true");
+
+        var response = await anonymousClient.GetAsync(
+            "/api/posts",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CreatePost_ThenGetById_RoundTrips()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -29,6 +42,7 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
         var fetched = await _client.GetFromJsonAsync<PostResponse>($"/api/posts/{created!.Id}", ct);
 
         Assert.Equal("Hello #dotnet", fetched!.ContentText);
+        Assert.Equal("integration.test", fetched.AuthorName);
         Assert.Equal(PostType.Text, fetched.Type);
     }
 
@@ -50,7 +64,7 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     public async Task CreatePost_Invalid_ReturnsValidationProblem()
     {
         var response = await _client.PostAsJsonAsync(
-            "/api/posts", new CreatePostRequest("", null, null, null), TestContext.Current.CancellationToken);
+            "/api/posts", new CreatePostRequest("Ignored", " ", null, null), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -82,7 +96,7 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
         var created = await createResponse.Content.ReadFromJsonAsync<PostCommentResponse>(ct);
         Assert.NotNull(created);
         Assert.Equal(post.Id, created.PostId);
-        Assert.Equal("Alex Johnson", created.AuthorName);
+        Assert.Equal("integration.test", created.AuthorName);
         Assert.Equal("A useful comment.", created.Content);
         Assert.InRange(
             (DateTimeOffset.UtcNow - created.CreatedAt).Duration(),

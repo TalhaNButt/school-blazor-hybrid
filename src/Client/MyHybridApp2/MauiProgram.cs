@@ -1,5 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
+using MyHybridApp2.Services;
 using MyHybridApp2.UI;
+using MyHybridApp2.UI.Services;
 
 #if MAUI_DEVFLOW
 using Microsoft.Maui.DevFlow.Agent;
@@ -39,6 +41,8 @@ public static class MauiProgram
 			});
 
 		builder.Services.AddMauiBlazorWebView();
+		builder.Services.AddSingleton(GetKeycloakClientOptions());
+		builder.Services.AddSingleton<IIdentitySession, KeycloakIdentitySession>();
 		#if MAUI_DEVFLOW
 				builder.AddMauiDevFlowAgent();
 				builder.AddMauiBlazorDevFlowTools();
@@ -64,5 +68,16 @@ public static class MauiProgram
 		// TODO: Point at the deployed API.
 		return new Uri("https://api.example.com/");
 #endif
+	}
+
+	private static KeycloakClientOptions GetKeycloakClientOptions()
+	{
+#if DEBUG
+		var host = DeviceInfo.Platform == DevicePlatform.Android ? "10.0.2.2" : "localhost";
+		var authority = new Uri($"http://{host}:5207/realms/school-connect");
+#else
+		var authority = new Uri("https://identity.example.com/realms/school-connect");
+#endif
+		return new KeycloakClientOptions(authority, "school-connect-mobile", "myhybridapp2://callback");
 	}
 }

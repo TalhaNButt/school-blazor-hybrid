@@ -72,6 +72,7 @@
 
     <ItemGroup>
         <!-- MAUI packages follow the installed workload version. -->
+        <PackageReference Include="Duende.IdentityModel.OidcClient" />
         <PackageReference Include="Microsoft.Maui.Controls" VersionOverride="$(MauiVersion)" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" VersionOverride="$(MauiVersion)" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" />

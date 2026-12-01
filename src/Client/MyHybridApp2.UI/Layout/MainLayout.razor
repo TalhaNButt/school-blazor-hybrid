@@ -1,14 +1,15 @@
 ﻿@inherits LayoutComponentBase
-
 @inject IAuthenticationService AuthService
+@inject ILogger<MainLayout> Logger
 
 <div class="page">
-    @if (AuthService.IsLoggedIn())
-    {
+    <AuthorizeView>
+        <Authorized>
         <div class="sidebar">
             <NavMenu OnLogout="HandleLogout" />
         </div>
-    }
+        </Authorized>
+    </AuthorizeView>
 
     <main>
         <article class="content px-4">
@@ -20,12 +21,15 @@
 @code {
     private async Task HandleLogout()
     {
-        // TODO: Add logout logic here
-        // Navigate back to login
-        
-        var success = await AuthService.LogoutAsync();
-
-        if (success)
+        try
+        {
+            await AuthService.LogoutAsync();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or HttpRequestException)
+        {
+            Logger.LogError(exception, "Keycloak sign-out failed after the local session was cleared.");
+        }
+        finally
         {
             AuthService.NavigateToLogin();
         }

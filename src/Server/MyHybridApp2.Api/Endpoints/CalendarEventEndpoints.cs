@@ -7,7 +7,9 @@ internal static class CalendarEventEndpoints
 {
     public static IEndpointRouteBuilder MapCalendarEventEndpoints(this IEndpointRouteBuilder app)
     {
-        var events = app.MapGroup("/api/calendar-events").WithTags("Calendar Events");
+        var events = app.MapGroup("/api/calendar-events")
+            .WithTags("Calendar Events")
+            .RequireAuthorization();
 
         events.MapGet("/", (ICalendarEventService service, CancellationToken ct) => service.GetAllAsync(ct))
             .WithName("GetCalendarEvents")
@@ -35,7 +37,8 @@ internal static class CalendarEventEndpoints
             .WithSummary("Create a calendar event")
             .WithDescription("Creates an event and returns its resource URL.")
             .Produces<CalendarEventResponse>(StatusCodes.Status201Created)
-            .ProducesValidationProblem();
+            .ProducesValidationProblem()
+            .RequireAuthorization("SchoolStaff");
 
         events.MapPut("/{id:guid}", async (
                 Guid id,
@@ -48,7 +51,8 @@ internal static class CalendarEventEndpoints
             .WithDescription("Replaces the stored values for a calendar event.")
             .Produces<CalendarEventResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .RequireAuthorization("SchoolStaff");
 
         events.MapDelete("/{id:guid}", async (
                 Guid id,
@@ -62,7 +66,8 @@ internal static class CalendarEventEndpoints
             .WithSummary("Delete a calendar event")
             .WithDescription("Deletes a calendar event.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .RequireAuthorization("SchoolStaff");
 
         return app;
     }
