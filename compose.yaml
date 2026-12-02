@@ -31,6 +31,8 @@ services:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
       POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-local_keycloak_password}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_DB_PORT:-5433}:5432"
     volumes:
       - keycloak_pgdata:/var/lib/postgresql/data
     healthcheck:

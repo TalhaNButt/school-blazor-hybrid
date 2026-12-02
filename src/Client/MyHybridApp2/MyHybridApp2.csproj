@@ -52,6 +52,15 @@
         <JavaSdkDirectory>/Library/Java/JavaVirtualMachines/msopenjdk-17/Contents/Home</JavaSdkDirectory>
     </PropertyGroup>
 
+    <PropertyGroup Condition="$(TargetFramework.Contains('-maccatalyst'))">
+        <CodesignEntitlements>Platforms/MacCatalyst/Entitlements.plist</CodesignEntitlements>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="$(TargetFramework.Contains('-maccatalyst'))">
+        <CodesignKey>Apple Development: Your Name (TEAMID)</CodesignKey>
+        <CodesignProvision>Your Mac Catalyst Dev Profile</CodesignProvision>
+    </PropertyGroup>
+
     <ItemGroup>
         <!-- App Icon -->
         <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
