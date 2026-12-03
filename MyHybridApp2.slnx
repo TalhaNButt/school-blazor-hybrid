@@ -12,6 +12,7 @@
     <Project Path="src/Server/MyHybridApp2.Domain/MyHybridApp2.Domain.csproj" />
     <Project Path="src/Server/MyHybridApp2.Application/MyHybridApp2.Application.csproj" />
     <Project Path="src/Server/MyHybridApp2.Infrastructure/MyHybridApp2.Infrastructure.csproj" />
+    <Project Path="src/Server/MyHybridApp2.Identity/MyHybridApp2.Identity.csproj" />
     <Project Path="src/Server/MyHybridApp2.Api/MyHybridApp2.Api.csproj" />
   </Folder>
   <Folder Name="/src/Shared/">

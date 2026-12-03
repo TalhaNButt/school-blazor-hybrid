@@ -8,10 +8,16 @@
   <ItemGroup>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\MyHybridApp2.Application\MyHybridApp2.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Integration tests swap the email transport for a recording one. -->
+    <InternalsVisibleTo Include="MyHybridApp2.Api.IntegrationTests" />
   </ItemGroup>
 
 </Project>

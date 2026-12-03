@@ -26,7 +26,8 @@ src/
   Server/
     MyHybridApp2.Domain           entities and business rules (no dependencies)
     MyHybridApp2.Application      use cases (handlers), validators, IAppDbContext abstraction
-    MyHybridApp2.Infrastructure   EF Core + PostgreSQL, entity configurations, migrations
+    MyHybridApp2.Infrastructure   EF Core + PostgreSQL, entity configurations, migrations, audit interceptor, email
+    MyHybridApp2.Identity         authentication module: ASP.NET Core Identity, "auth" schema + its own migrations
     MyHybridApp2.Api              minimal API endpoints, ProblemDetails, OpenAPI, composition root
   Shared/
     MyHybridApp2.Shared           API contracts (request/response DTOs) used by the API and the clients
@@ -39,6 +40,7 @@ tests/
 ```
 
 **Dependency rule:** `Api → Infrastructure → Application → Domain`. `Application` and `UI` both depend on `Shared`, and the client never references server projects.
+`Identity → Application`. Only `Api` references `Identity`. Business code uses `ICurrentUser` and the other contracts in `Application/Abstractions`, never Identity types. `ModuleBoundaryTests` enforces this.
 
 **Conventions**
 - Every NuGet version lives in `Directory.Packages.props`. Project files list packages without versions.
@@ -64,6 +66,7 @@ podman compose up --build -d      # or: docker compose up --build -d
 | http://localhost:5206/scalar | API docs / try requests |
 | http://localhost:5206/health | `Healthy` when the API can reach the database |
 | `localhost:5432` | PostgreSQL (`localuser` / `local_password`, database `school_database`) |
+| http://localhost:8025 | Mailpit: every email the API sends in development lands here (SMTP on `localhost:1025`) |
 
 Then run the MAUI app (F5, or `dotnet build src/Client/MyHybridApp2 -t:Run -f net10.0-windows10.0.19041.0`). It is a native app, so it runs outside containers.
 
@@ -100,11 +103,21 @@ Everything works the same on Windows and macOS. Other tasks (Terminal → Run Ta
 # Connection string: appsettings.Development.json has a local default. Override it with user secrets:
 dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=school_database;Username=...;Password=..." --project src/Server/MyHybridApp2.Api
 
-# Apply migrations
-dotnet ef database update --project src/Server/MyHybridApp2.Infrastructure --startup-project src/Server/MyHybridApp2.Api
+# Requires dotnet-ef 10.0.14: dotnet tool install --global dotnet-ef --version 10.0.14
+# There are two DbContexts, so every dotnet ef command needs --context.
 
-# Add a migration
-dotnet ef migrations add <Name> --project src/Server/MyHybridApp2.Infrastructure --startup-project src/Server/MyHybridApp2.Api --output-dir Persistence/Migrations
+# Apply migrations (application schema, then the auth schema)
+dotnet ef database update --project src/Server/MyHybridApp2.Infrastructure --startup-project src/Server/MyHybridApp2.Api --context AppDbContext
+dotnet ef database update --project src/Server/MyHybridApp2.Identity --startup-project src/Server/MyHybridApp2.Api --context AuthDbContext
+
+# Add a migration to the application schema
+dotnet ef migrations add <Name> --project src/Server/MyHybridApp2.Infrastructure --startup-project src/Server/MyHybridApp2.Api --context AppDbContext --output-dir Persistence/Migrations
+
+# Add a migration to the auth schema
+dotnet ef migrations add <Name> --project src/Server/MyHybridApp2.Identity --startup-project src/Server/MyHybridApp2.Api --context AuthDbContext --output-dir Persistence/Migrations
+
+# Email: appsettings.Development.json points at Mailpit on localhost:1025. Start it alone with:
+podman compose up -d mailpit
 
 # Run (http://localhost:5206, API reference UI at /scalar, health at /health)
 dotnet run --project src/Server/MyHybridApp2.Api --launch-profile http
@@ -116,6 +129,8 @@ In Debug builds the MAUI app calls `http://localhost:5206` (`http://10.0.2.2:520
 
 ```bash
 dotnet test                                                   # all tests (integration tests need Docker running)
+# With Podman on Windows, point Testcontainers at the Podman pipe first (PowerShell):
+#   $env:DOCKER_HOST = "npipe://./pipe/podman-machine-default"; $env:TESTCONTAINERS_RYUK_DISABLED = "true"
 dotnet test --project tests/MyHybridApp2.Application.Tests    # unit tests only
 ```
 

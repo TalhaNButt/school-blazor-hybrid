@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\MyHybridApp2.Application\MyHybridApp2.Application.csproj" />
     <ProjectReference Include="..\MyHybridApp2.Infrastructure\MyHybridApp2.Infrastructure.csproj" />
+    <ProjectReference Include="..\MyHybridApp2.Identity\MyHybridApp2.Identity.csproj" />
   </ItemGroup>
 
 </Project>

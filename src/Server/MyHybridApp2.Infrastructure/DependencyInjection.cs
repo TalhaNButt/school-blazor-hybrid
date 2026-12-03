@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MyHybridApp2.Application.Abstractions;
+using MyHybridApp2.Infrastructure.Email;
 using MyHybridApp2.Infrastructure.Persistence;
 using MyHybridApp2.Infrastructure.Persistence.Auditing;
 
@@ -28,6 +29,15 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
+
+        services.AddOptions<EmailOptions>()
+            .Bind(configuration.GetSection(EmailOptions.SectionName))
+            .Validate(options => !options.Validate().Any(), "Email settings are invalid. Check the Email configuration section.")
+            .ValidateOnStart();
+        services.AddSingleton<EmailQueue>();
+        services.AddSingleton<IEmailSender, QueuedEmailSender>();
+        services.AddSingleton<IEmailTransport, SmtpEmailTransport>();
+        services.AddHostedService<EmailDispatcher>();
 
         return services;
     }

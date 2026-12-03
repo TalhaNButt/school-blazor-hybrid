@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Authentication and user-identity module (ASP.NET Core Identity + PostgreSQL "auth" schema).
+    Business code depends only on the contracts in Application/Abstractions and Shared/Auth, never on this project.
+    Swapping the identity provider means replacing this project and the API's reference to it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MyHybridApp2.Application\MyHybridApp2.Application.csproj" />
+    <ProjectReference Include="..\..\Shared\MyHybridApp2.Shared\MyHybridApp2.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Integration tests inspect sessions, codes and security events directly. -->
+    <InternalsVisibleTo Include="MyHybridApp2.Api.IntegrationTests" />
+  </ItemGroup>
+
+</Project>
