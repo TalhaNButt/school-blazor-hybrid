@@ -1,0 +1,598 @@
+.profile-page {
+    box-sizing: border-box;
+    width: min(100%, 900px);
+    margin: 0 auto;
+    padding: clamp(1.5rem, 5vw, 3rem) clamp(0.25rem, 2vw, 1rem);
+    color: #172b4d;
+}
+
+.profile-page__header {
+    margin-bottom: 1.5rem;
+}
+
+.profile-page__eyebrow {
+    margin: 0 0 0.4rem;
+    color: #526a8d;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+
+.profile-page__header h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    font-size: clamp(1.7rem, 5vw, 2.2rem);
+    font-weight: 700;
+}
+
+.profile-page__intro {
+    margin: 0.4rem 0 0;
+    color: #526177;
+}
+
+.children-profile-selector {
+    display: grid;
+    width: min(100%, 520px);
+    gap: 0.45rem;
+    margin: 0 auto 1.25rem;
+}
+
+.children-profile-selector label {
+    color: #344861;
+    font-size: 0.88rem;
+    font-weight: 650;
+}
+
+.children-profile-selector .form-select {
+    min-height: 2.8rem;
+    border-color: #dce4ee;
+    color: #263b55;
+}
+
+.children-profile-selector small {
+    color: #66778d;
+    font-size: 0.78rem;
+}
+
+.profile-avatar-container {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 1.5rem;
+}
+
+.profile-avatar {
+    width: 120px;
+    height: 120px;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: #e8f0fb;
+    box-shadow: 0 4px 14px rgb(23 43 77 / 12%);
+    object-fit: cover;
+}
+
+.children-profile-group {
+    margin-bottom: 1.25rem;
+    padding: 1rem;
+    border: 1px solid #e6ebf2;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.children-profile-group__heading {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 0.9rem;
+    color: #263b55;
+    font-size: 1.1rem;
+    font-weight: 650;
+}
+
+.children-profile-group__icon {
+    display: inline-flex;
+    width: 1.4rem;
+    height: 1.4rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+.children-profile-group > .profile-section + .profile-section {
+    margin-top: 0.75rem;
+}
+
+.profile-section {
+    overflow: hidden;
+    border: 1px solid #e1e8f0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgb(23 43 77 / 6%);
+}
+
+.profile-section__heading {
+    display: flex;
+    min-height: 3.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1.1rem;
+    color: #263b55;
+    font-size: 1rem;
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+}
+
+.profile-section__title {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.profile-section__icon {
+    display: inline-flex;
+    width: 1.4rem;
+    height: 1.4rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+.profile-section__heading::-webkit-details-marker {
+    display: none;
+}
+
+.profile-section__heading:focus-visible {
+    outline: 3px solid #315f9d;
+    outline-offset: -3px;
+}
+
+.profile-section__chevron {
+    width: 0.55rem;
+    height: 0.55rem;
+    flex-shrink: 0;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 160ms ease;
+}
+
+.profile-section[open] .profile-section__chevron {
+    transform: rotate(225deg);
+}
+
+.profile-section__content {
+    padding: 0 1.1rem 1.2rem;
+    border-top: 1px solid #edf1f6;
+}
+
+.profile-section__description {
+    margin: 1rem 0;
+    color: #66778d;
+    font-size: 0.88rem;
+}
+
+.associated-contacts + .associated-contacts {
+    margin-top: 1.25rem;
+}
+
+.associated-contacts__heading {
+    margin: 0 0 0.65rem;
+    color: #344861;
+    font-size: 0.92rem;
+    font-weight: 650;
+}
+
+.associated-contacts__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 0.65rem;
+}
+
+.associated-contact {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem;
+    border: 1px solid #e6ebf2;
+    border-radius: 10px;
+    background: #f9fafc;
+}
+
+.associated-contact__avatar {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: 1px solid #e1e8f0;
+    border-radius: 50%;
+    background: #e8f0fb;
+    object-fit: cover;
+}
+
+.associated-contact__details {
+    display: grid;
+    min-width: 0;
+    gap: 0.25rem;
+}
+
+.associated-contact__details strong {
+    overflow: hidden;
+    color: #263b55;
+    font-size: 0.88rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.associated-contact__details a {
+    color: #526a8d;
+    font-size: 0.82rem;
+    text-decoration: none;
+}
+
+.associated-contact__details a:hover {
+    text-decoration: underline;
+}
+
+.school-card-information {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 1.1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid #e6ebf2;
+    border-radius: 10px;
+    background: #f9fafc;
+}
+
+.school-card-information__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #344861;
+}
+
+.school-card-status {
+    display: inline-grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 750;
+    line-height: 1;
+}
+
+.school-card-status--issued {
+    background: #27814f;
+}
+
+.school-card-status--not-issued {
+    background: #c63737;
+}
+
+.school-card-information__date {
+    margin: 0;
+    color: #526177;
+    font-size: 0.88rem;
+}
+
+.school-card-information__date time {
+    color: #263b55;
+    font-weight: 600;
+}
+
+.fee-payment-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.fee-payment-summary__item {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid #e1e8f0;
+    border-radius: 10px;
+    background: #f7f9fc;
+}
+
+.fee-payment-summary__item span {
+    color: #66778d;
+    font-size: 0.8rem;
+}
+
+.fee-payment-summary__item strong {
+    color: #263b55;
+    font-size: 1.1rem;
+}
+
+.fee-payment-note,
+.fee-payment-empty {
+    margin: 0 0 0.75rem;
+    color: #66778d;
+    font-size: 0.82rem;
+}
+
+.fee-payment-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fee-payment {
+    display: grid;
+    grid-template-columns: minmax(115px, 0.75fr) minmax(0, 1.6fr) auto;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.9rem 0;
+    border-top: 1px solid #edf1f6;
+}
+
+.fee-payment__date,
+.fee-payment__details {
+    display: grid;
+    gap: 0.3rem;
+}
+
+.fee-payment__date time {
+    color: #344861;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.fee-payment__status {
+    width: fit-content;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: #e8f5ed;
+    color: #26734d;
+    font-size: 0.72rem;
+    font-weight: 650;
+}
+
+.fee-payment__details strong {
+    color: #263b55;
+    font-size: 0.9rem;
+}
+
+.fee-payment__details small {
+    color: #66778d;
+    font-size: 0.78rem;
+}
+
+.fee-payment__amount {
+    color: #263b55;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.profile-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.profile-field label {
+    display: block;
+    margin-bottom: 0.4rem;
+    color: #344861;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.profile-field .form-control {
+    min-height: 2.8rem;
+    border-color: #dce4ee;
+    background-color: #f7f9fc;
+    color: #526177;
+}
+
+.profile-field .form-control::placeholder {
+    color: #77869a;
+    opacity: 1;
+}
+
+.vaccination-upload {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.vaccination-upload__label {
+    color: #344861;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.vaccination-upload__input {
+    width: 100%;
+    max-width: 100%;
+    color: #526177;
+}
+
+.vaccination-upload__error {
+    margin: 0;
+    color: #b42318;
+    font-size: 0.88rem;
+}
+
+.vaccination-preview-button {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.65rem;
+    border: 1px solid #dce4ee;
+    border-radius: 10px;
+    background: #f7f9fc;
+    color: #263b55;
+    text-align: left;
+    cursor: pointer;
+}
+
+.vaccination-preview-button:hover {
+    border-color: #9eb4d0;
+    background: #f0f5fb;
+}
+
+.vaccination-preview-button:focus-visible,
+.vaccination-modal__close:focus-visible {
+    outline: 3px solid #315f9d;
+    outline-offset: 2px;
+}
+
+.vaccination-preview-button__image,
+.vaccination-preview-button__pdf {
+    width: 104px;
+    height: 76px;
+    flex-shrink: 0;
+    border-radius: 6px;
+}
+
+.vaccination-preview-button__image {
+    object-fit: cover;
+}
+
+.vaccination-preview-button__pdf {
+    display: grid;
+    place-items: center;
+    background: #fbe9e7;
+    color: #b42318;
+    font-size: 1.15rem;
+    font-weight: 750;
+}
+
+.vaccination-preview-button > span:last-child {
+    display: grid;
+    min-width: 0;
+    gap: 0.25rem;
+}
+
+.vaccination-preview-button strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vaccination-preview-button small {
+    color: #66778d;
+}
+
+.vaccination-modal-backdrop {
+    position: fixed;
+    z-index: 1100;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgb(12 22 38 / 68%);
+}
+
+.vaccination-modal {
+    display: flex;
+    width: min(100%, 960px);
+    max-height: 92vh;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 28%);
+}
+
+.vaccination-modal__header {
+    display: flex;
+    min-height: 3.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #e6ebf2;
+}
+
+.vaccination-modal__header h2 {
+    overflow: hidden;
+    margin: 0;
+    font-size: 1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vaccination-modal__close {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: #f0f3f7;
+    color: #263b55;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.vaccination-modal__content {
+    display: grid;
+    min-height: 240px;
+    flex: 1;
+    place-items: center;
+    overflow: auto;
+    padding: 1rem;
+    background: #f4f6f9;
+}
+
+.vaccination-modal__image {
+    display: block;
+    max-width: 100%;
+    max-height: calc(92vh - 5.75rem);
+    object-fit: contain;
+}
+
+.vaccination-modal__document {
+    width: 100%;
+    min-height: min(75vh, 700px);
+    border: 0;
+    background: #fff;
+}
+
+@media (max-width: 560px) {
+    .profile-fields {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.85rem;
+    }
+
+    .vaccination-preview-button {
+        width: 100%;
+    }
+
+    .fee-payment-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fee-payment {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem 0.75rem;
+    }
+
+    .fee-payment__date {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: space-between;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-section__chevron {
+        transition: none;
+    }
+}

@@ -1,0 +1,92 @@
+@page "/teacher-profile"
+
+<PageTitle>Teacher Profile</PageTitle>
+
+<section class="profile-page">
+    <header class="profile-page__header">
+        <p class="profile-page__eyebrow">ACCOUNT</p>
+        <h1><span aria-hidden="true">👤</span> Teacher Profile</h1>
+        <p class="profile-page__intro">View your personal information.</p>
+    </header>
+
+    <div class="profile-avatar-container">
+        <img class="profile-avatar"
+             src="https://ui-avatars.com/api/?name=Teacher+Profile&background=e8f0fb&color=315b91&size=192"
+             alt="Teacher profile image"
+             draggable="false" />
+    </div>
+
+    <details class="profile-section" open>
+        <summary class="profile-section__heading">
+            <span class="profile-section__title">
+                <span class="profile-section__icon" aria-hidden="true">👤</span>
+                <span>Personal Profile</span>
+            </span>
+            <span class="profile-section__chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="profile-section__content">
+            <p class="profile-section__description">Your personal details are read-only.</p>
+            <div class="profile-fields">
+                <div class="profile-field">
+                    <label for="profile-first-name">First name</label>
+                    <input id="profile-first-name" class="form-control" type="text" placeholder="Not available" readonly />
+                </div>
+                <div class="profile-field">
+                    <label for="profile-middle-name">Middle name</label>
+                    <input id="profile-middle-name" class="form-control" type="text" placeholder="Not available" readonly />
+                </div>
+                <div class="profile-field">
+                    <label for="profile-last-name">Last name</label>
+                    <input id="profile-last-name" class="form-control" type="text" placeholder="Not available" readonly />
+                </div>
+                <div class="profile-field">
+                    <label for="profile-gender">Gender</label>
+                    <input id="profile-gender" class="form-control" type="text" placeholder="Not available" readonly />
+                </div>
+                <div class="profile-field">
+                    <label for="profile-blood-group">Blood group</label>
+                    <input id="profile-blood-group" class="form-control" type="text" placeholder="Not available" readonly />
+                </div>
+                <div class="profile-field">
+                    <label for="profile-date-of-birth">Date of birth</label>
+                    <input id="profile-date-of-birth" class="form-control" type="text" placeholder="Not available" readonly />
+                </div>
+                <div class="profile-field">
+                    <label for="profile-contact-number">Contact number</label>
+                    <input id="profile-contact-number" class="form-control" type="tel" placeholder="Not available" readonly />
+                </div>
+                <div class="profile-field">
+                    <label for="profile-email">Email address</label>
+                    <input id="profile-email" class="form-control" type="email" placeholder="Not available" readonly />
+                </div>
+            </div>
+        </div>
+    </details>
+
+    <details class="profile-section">
+        <summary class="profile-section__heading">
+            <span class="profile-section__title">
+                <span class="profile-section__icon" aria-hidden="true">🎓</span>
+                <span>Qualification and Specialization</span>
+            </span>
+            <span class="profile-section__chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="profile-section__content">
+            <p class="profile-section__description">Your qualifications and experience are read-only.</p>
+            <div class="profile-fields">
+                <div class="profile-field">
+                    <label for="profile-academic-institute">Academic institute</label>
+                    <input id="profile-academic-institute" class="form-control" type="text" placeholder="Not available" readonly />
+                </div>
+                <div class="profile-field">
+                    <label for="profile-academic-degree">Academic degree</label>
+                    <input id="profile-academic-degree" class="form-control" type="text" placeholder="Not available" readonly />
+                </div>
+                <div class="profile-field">
+                    <label for="profile-experience">Experience</label>
+                    <input id="profile-experience" class="form-control" type="text" placeholder="Not available" readonly />
+                </div>
+            </div>
+        </div>
+    </details>
+</section>
