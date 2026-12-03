@@ -41,7 +41,7 @@
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "myapp://callback##http://localhost:5207/*"
+        "post.logout.redirect.uris": "myhybridapp2://callback"
       },
       "protocolMappers": [
         {

@@ -51,6 +51,10 @@
     </dict>
     <key>XSAppIconAssets</key>
     <string>Assets.xcassets/appicon.appiconset</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Take a photo to use as your profile picture.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Choose a photo to use as your profile picture.</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

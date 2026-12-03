@@ -30,6 +30,8 @@ public static class DependencyInjection
             .AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<ISectionRecordStore, ApiSectionRecordStore>(client => client.BaseAddress = apiBaseAddress)
             .AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<IUserAvatarService, ApiUserAvatarService>(client => client.BaseAddress = apiBaseAddress)
+            .AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<ApiPostService>(client => client.BaseAddress = apiBaseAddress)
             .AddHttpMessageHandler<BearerTokenHandler>();
         services.AddScoped<IPostService>(serviceProvider => serviceProvider.GetRequiredService<ApiPostService>());

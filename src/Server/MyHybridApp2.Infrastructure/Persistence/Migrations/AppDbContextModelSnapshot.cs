@@ -220,6 +220,38 @@ namespace MyHybridApp2.Infrastructure.Persistence.Migrations
                     b.ToTable("post_comments", (string)null);
                 });
 
+            modelBuilder.Entity("MyHybridApp2.Domain.UserProfiles.UserProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<byte[]>("Avatar")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("AvatarContentType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("IdentitySubject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdentitySubject")
+                        .IsUnique();
+
+                    b.ToTable("user_profiles", (string)null);
+                });
+
             modelBuilder.Entity("MyHybridApp2.Domain.Posts.PostComment", b =>
                 {
                     b.HasOne("MyHybridApp2.Domain.Posts.Post", null)

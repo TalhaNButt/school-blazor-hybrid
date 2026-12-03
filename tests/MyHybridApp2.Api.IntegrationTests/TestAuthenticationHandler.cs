@@ -21,7 +21,7 @@ internal sealed class TestAuthenticationHandler(
 
         var claims = new List<Claim>
         {
-            new Claim("sub", "integration-user"),
+            new Claim("sub", Request.Headers["X-Test-Subject"].FirstOrDefault() ?? "integration-user"),
             new Claim("preferred_username", "integration.test"),
             new Claim("roles", Request.Headers["X-Test-Role"].FirstOrDefault() ?? "teacher")
         };
