@@ -43,6 +43,7 @@ public static class MauiProgram
 		builder.Services.AddMauiBlazorWebView();
 		builder.Services.AddSingleton(GetKeycloakClientOptions());
 		builder.Services.AddSingleton<IIdentitySession, KeycloakIdentitySession>();
+		builder.Services.AddSingleton<IAvatarImagePicker, MauiAvatarImagePicker>();
 		#if MAUI_DEVFLOW
 				builder.AddMauiDevFlowAgent();
 				builder.AddMauiBlazorDevFlowTools();

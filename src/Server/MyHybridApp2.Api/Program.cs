@@ -71,6 +71,7 @@ app.MapHealthChecks("/health");
 app.MapCalendarEventEndpoints();
 app.MapSectionRecordEndpoints();
 app.MapPostEndpoints();
+app.MapUserProfileEndpoints();
 
 app.Run();
 

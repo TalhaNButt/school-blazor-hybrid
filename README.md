@@ -77,6 +77,8 @@ To change credentials or ports, copy `.env.example` to `.env` and edit it.
 
 The MAUI client is a public OIDC client and uses the system browser with Authorization Code + PKCE. It stores tokens in platform secure storage and sends the access token as a bearer token. The API validates token signatures, issuer and the `school-connect-api` audience. The client never collects or sends passwords to the API.
 
+The mobile client's sign-in and post-logout callback is `myhybridapp2://callback`. Keycloak must allow that exact value in the `school-connect-mobile` client's **Valid post logout redirect URIs**. Realm JSON imports do not overwrite an already-created realm, so update this setting in the Keycloak Admin Console for existing installations.
+
 On the first local startup, Keycloak imports `deploy/keycloak/realm-school-connect.json`, creating:
 
 - Realm: `school-connect`
@@ -86,6 +88,8 @@ On the first local startup, Keycloak imports `deploy/keycloak/realm-school-conne
 - Access-token mappers for roles, API audience, and the `school_id` user attribute
 
 In the Keycloak admin console, create a user, set their `school_id` attribute (for example `oakridge-school`), and assign the appropriate realm role. `teacher` and `admin` users can manage calendar events and section records; only those roles can read the roster's attendance and diary data. The API derives the school from the validated token, not a query parameter. Posts and calendar data are not currently school-scoped in the data model.
+
+The signed-in sidebar reads the user's first and last name from Keycloak's `profile` claims (`given_name` and `family_name`). Profile photos are app-owned: the API stores them in the `user_profiles` table, keyed by the immutable Keycloak `sub` claim; it does not duplicate passwords or manage Keycloak accounts. Use **Change photo** in the sidebar to upload a PNG, JPEG, or WebP image up to 2 MB. The authenticated `GET` and `PUT /api/me/avatar` endpoints always resolve the profile from the caller's token, so clients cannot choose another user's profile. The `AddUserProfiles` EF migration is applied by the normal compose startup or can be applied with `dotnet ef database update`.
 
 The Keycloak realm JSON and `start-dev` container settings are for local development only. Do not use the example admin/database passwords or HTTP configuration in production. Configure a public HTTPS Keycloak issuer and matching API `Identity` settings, and replace the release identity URL in `MauiProgram.cs`.
 

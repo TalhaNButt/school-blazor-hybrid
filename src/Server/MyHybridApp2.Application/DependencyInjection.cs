@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MyHybridApp2.Application.Calendar;
 using MyHybridApp2.Application.ClassRecords;
 using MyHybridApp2.Application.Posts;
+using MyHybridApp2.Application.UserProfiles;
 
 namespace MyHybridApp2.Application;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<GetPostCommentById>();
         services.AddScoped<CreatePostComment>();
         services.AddScoped<InteractWithPost>();
+        services.AddScoped<IUserProfileService, UserProfileService>();
 
         return services;
     }

@@ -1,4 +1,12 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using MyHybridApp2.UI.Services
+@using System.Net
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IUserAvatarService UserAvatarService
+@inject IAvatarImagePicker AvatarImagePicker
+@inject ILogger<NavMenu> Logger
+
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="home">MyHybridApp2</a>
     </div>
@@ -10,9 +18,37 @@
 <div class="nav-scrollable @(!IsMobilePlatform ? "nav-always-visible" : string.Empty)"
      onclick="document.querySelector('.navbar-toggler').click()">
     <div class="nav-user">
-        <img src="https://ui-avatars.com/api/?name=Alex+Johnson&background=random"
-             alt="Alex Johnson" class="nav-user-avatar" />
-        <span class="nav-user-name">Alex Johnson</span>
+        <button type="button"
+                class="nav-user-avatar-button"
+                aria-label="Change profile photo"
+                aria-busy="@_isUpdatingAvatar"
+                disabled="@_isUpdatingAvatar"
+                @onclick="HandleAvatarClickAsync"
+                @onclick:stopPropagation="true">
+            @if (_avatarDataUri is null)
+            {
+                <span class="nav-user-avatar nav-user-avatar-placeholder" aria-hidden="true">@Initials</span>
+            }
+            else
+            {
+                <img src="@_avatarDataUri" alt="" class="nav-user-avatar" />
+            }
+            @if (_isUpdatingAvatar)
+            {
+                <span class="nav-user-avatar-progress" aria-hidden="true"></span>
+            }
+            else
+            {
+                <span class="nav-user-avatar-camera" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" focusable="false">
+                        <path d="M5.2 3.5 6 2h4l.8 1.5H13a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V5A1.5 1.5 0 0 1 3 3.5h2.2ZM8 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm0 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z" />
+                    </svg>
+                </span>
+            }
+        </button>
+        <div class="nav-user-details">
+            <span class="nav-user-name">@_displayName</span>
+        </div>
     </div>
     <nav class="nav flex-column">
         <div class="nav-item px-3">
@@ -42,6 +78,113 @@
 @code {
     [Parameter]
     public EventCallback OnLogout { get; set; }
+
+    private string _displayName = "Account";
+    private string? _avatarDataUri;
+    private bool _isUpdatingAvatar;
+
+    private string Initials
+    {
+        get
+        {
+            var words = _displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return words.Length switch
+            {
+                0 => "?",
+                1 => words[0][..1].ToUpperInvariant(),
+                _ => $"{words[0][..1]}{words[^1][..1]}".ToUpperInvariant()
+            };
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authenticationState.User;
+        var firstName = user.FindFirst("given_name")?.Value;
+        var lastName = user.FindFirst("family_name")?.Value;
+        var fullName = string.Join(' ', new[] { firstName, lastName }.Where(name => !string.IsNullOrWhiteSpace(name)));
+
+        _displayName = string.IsNullOrWhiteSpace(fullName)
+            ? user.FindFirst("name")?.Value
+                ?? user.FindFirst("preferred_username")?.Value
+                ?? "Account"
+            : fullName;
+
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            return;
+        }
+
+        try
+        {
+            _avatarDataUri = await UserAvatarService.GetCurrentAvatarDataUriAsync();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException)
+        {
+            Logger.LogError(exception, "Unable to load the signed-in user's profile photo.");
+            await AvatarImagePicker.ShowErrorAsync(
+                "Profile photo unavailable",
+                "Your profile photo could not be loaded. Please try again later.");
+        }
+    }
+
+    private async Task HandleAvatarClickAsync()
+    {
+        try
+        {
+            var selectedImage = await AvatarImagePicker.PickImageAsync();
+            if (selectedImage is null)
+            {
+                return;
+            }
+
+            _isUpdatingAvatar = true;
+            await InvokeAsync(StateHasChanged);
+            await using var stream = selectedImage.Content;
+            await UserAvatarService.UpdateCurrentAvatarAsync(stream, selectedImage.ContentType);
+            _avatarDataUri = await UserAvatarService.GetCurrentAvatarDataUriAsync();
+            if (_avatarDataUri is null)
+            {
+                throw new InvalidOperationException("The saved profile photo could not be loaded.");
+            }
+        }
+        catch (Exception exception) when (
+            exception is HttpRequestException or IOException or InvalidOperationException or ArgumentException
+                or UnauthorizedAccessException)
+        {
+            Logger.LogError(exception, "Unable to update the signed-in user's profile photo.");
+            await AvatarImagePicker.ShowErrorAsync("Unable to update profile photo", GetErrorMessage(exception));
+        }
+        finally
+        {
+            _isUpdatingAvatar = false;
+        }
+    }
+
+    private static string GetErrorMessage(Exception exception) =>
+        exception switch
+        {
+            HttpRequestException { StatusCode: HttpStatusCode.RequestEntityTooLarge } =>
+                "The photo must be 2 MB or smaller.",
+            HttpRequestException { StatusCode: HttpStatusCode.BadRequest } =>
+                "Choose a valid PNG, JPEG, or WebP image.",
+            HttpRequestException { StatusCode: HttpStatusCode.NotFound } =>
+                "The profile photo service is unavailable. Restart the API with the latest build.",
+            HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden } =>
+                "Your sign-in is no longer authorized. Sign out and sign in again.",
+            HttpRequestException { StatusCode: { } statusCode } when (int)statusCode >= 500 =>
+                "The server could not save the photo. Please try again later.",
+            HttpRequestException { StatusCode: { } statusCode } =>
+                $"The server rejected the upload (HTTP {(int)statusCode}).",
+            HttpRequestException =>
+                "The photo could not be uploaded. Check your connection and try again.",
+            IOException or UnauthorizedAccessException =>
+                "The selected photo could not be read.",
+            InvalidOperationException =>
+                exception.Message,
+            _ => "The photo could not be updated. Please try again."
+        };
 
     private bool IsMobilePlatform =>
         OperatingSystem.IsAndroid() ||
