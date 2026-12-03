@@ -52,6 +52,15 @@
         <JavaSdkDirectory>/Library/Java/JavaVirtualMachines/msopenjdk-17/Contents/Home</JavaSdkDirectory>
     </PropertyGroup>
 
+    <PropertyGroup Condition="$(TargetFramework.Contains('-maccatalyst'))">
+        <CodesignEntitlements>Platforms/MacCatalyst/Entitlements.plist</CodesignEntitlements>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="$(TargetFramework.Contains('-maccatalyst'))">
+        <CodesignKey>Apple Development: Your Name (TEAMID)</CodesignKey>
+        <CodesignProvision>Your Mac Catalyst Dev Profile</CodesignProvision>
+    </PropertyGroup>
+
     <ItemGroup>
         <!-- App Icon -->
         <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
@@ -72,6 +81,7 @@
 
     <ItemGroup>
         <!-- MAUI packages follow the installed workload version. -->
+        <PackageReference Include="Duende.IdentityModel.OidcClient" />
         <PackageReference Include="Microsoft.Maui.Controls" VersionOverride="$(MauiVersion)" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" VersionOverride="$(MauiVersion)" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" />

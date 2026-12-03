@@ -1,4 +1,4 @@
-# Local backend: PostgreSQL + migrations + API.
+# Local services: PostgreSQL, Keycloak, migrations, and API.
 #   podman compose up --build -d     (or: docker compose up --build -d)
 # API: http://localhost:5206  ·  API docs: http://localhost:5206/scalar  ·  Health: http://localhost:5206/health
 # The MAUI app is a native app and runs outside containers (F5 / dotnet build -t:Run).
@@ -25,6 +25,44 @@ services:
       retries: 10
     restart: unless-stopped
 
+  keycloak-db:
+    image: docker.io/library/postgres:17-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-local_keycloak_password}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_DB_PORT:-5433}:5432"
+    volumes:
+      - keycloak_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local_keycloak_admin}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-local_keycloak_password}
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+    ports:
+      - "${KEYCLOAK_PORT:-5207}:8080"
+    volumes:
+      - ./deploy/keycloak/realm-school-connect.json:/opt/keycloak/data/import/school-connect-realm.json:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    restart: unless-stopped
+
   migrations:
     build:
       context: .
@@ -47,6 +85,12 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__Default: *db-connection
+      Identity__Authority: http://keycloak:8080/realms/school-connect
+      Identity__MetadataAddress: http://keycloak:8080/realms/school-connect/.well-known/openid-configuration
+      Identity__Audience: school-connect-api
+      Identity__ValidIssuers__0: http://localhost:5207/realms/school-connect
+      Identity__ValidIssuers__1: http://10.0.2.2:5207/realms/school-connect
+      Identity__ValidIssuers__2: http://keycloak:8080/realms/school-connect
     ports:
       - "${API_PORT:-5206}:8080"
     depends_on:
@@ -56,3 +100,4 @@ services:
 
 volumes:
   pgdata:
+  keycloak_pgdata:

@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Authorization;
 using MyHybridApp2.UI.Services;
 
 namespace MyHybridApp2.UI;
@@ -10,11 +12,26 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddMyHybridApp2UI(this IServiceCollection services, Uri apiBaseAddress)
     {
-        services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.AddAuthorizationCore(options =>
+        {
+            options.FallbackPolicy = new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build();
+        });
+        services.AddCascadingAuthenticationState();
+        services.AddScoped<AuthenticationService>();
+        services.AddScoped<IAuthenticationService>(provider =>
+            provider.GetRequiredService<AuthenticationService>());
+        services.AddScoped<AuthenticationStateProvider>(provider =>
+            provider.GetRequiredService<AuthenticationService>());
         services.AddScoped<IBottomNavigationService, BottomNavigationService>();
-        services.AddHttpClient<ICalendarEventStore, ApiCalendarEventStore>(client => client.BaseAddress = apiBaseAddress);
-        services.AddHttpClient<ISectionRecordStore, ApiSectionRecordStore>(client => client.BaseAddress = apiBaseAddress);
-        services.AddHttpClient<ApiPostService>(client => client.BaseAddress = apiBaseAddress);
+        services.AddTransient<BearerTokenHandler>();
+        services.AddHttpClient<ICalendarEventStore, ApiCalendarEventStore>(client => client.BaseAddress = apiBaseAddress)
+            .AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<ISectionRecordStore, ApiSectionRecordStore>(client => client.BaseAddress = apiBaseAddress)
+            .AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<ApiPostService>(client => client.BaseAddress = apiBaseAddress)
+            .AddHttpMessageHandler<BearerTokenHandler>();
         services.AddScoped<IPostService>(serviceProvider => serviceProvider.GetRequiredService<ApiPostService>());
 
         return services;
