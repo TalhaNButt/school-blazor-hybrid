@@ -156,6 +156,13 @@ namespace MyHybridApp2.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<byte[]>("AuthorAvatar")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("AuthorAvatarContentType")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<string>("AuthorName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -196,6 +203,13 @@ namespace MyHybridApp2.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<byte[]>("AuthorAvatar")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("AuthorAvatarContentType")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<string>("AuthorName")
                         .IsRequired()

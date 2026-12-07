@@ -6,7 +6,7 @@
 <article class="post-card" @onclick="HandleCardClick">
     <!-- Header -->
     <div class="post-header">
-        <img src="@Post.AuthorAvatarUrl ?? GetDefaultAvatar()" alt="@Post.AuthorName" class="avatar" />
+        <img src="@(Post.AuthorAvatarUrl ?? GetDefaultAvatar())" alt="@Post.AuthorName" class="avatar" />
         <div class="post-meta">
             <span class="author-name">@Post.AuthorName</span>
             <span class="post-time">@FormatTime(Post.CreatedAt)</span>
@@ -123,11 +123,16 @@
                     @foreach (var comment in _comments)
                     {
                         <article class="comment-item" @key="comment.Id">
-                            <div class="comment-meta">
-                                <span class="comment-author">@comment.AuthorName</span>
-                                <time class="comment-time" datetime="@comment.CreatedAt.ToString("O")">
-                                    @FormatCommentTime(comment.CreatedAt)
-                                </time>
+                            <div class="comment-heading">
+                                <img class="comment-avatar"
+                                     src="@(comment.AuthorAvatarUrl ?? GetDefaultAvatar(comment.AuthorName))"
+                                     alt="" />
+                                <div class="comment-meta">
+                                    <span class="comment-author">@comment.AuthorName</span>
+                                    <time class="comment-time" datetime="@comment.CreatedAt.ToString("O")">
+                                        @FormatCommentTime(comment.CreatedAt)
+                                    </time>
+                                </div>
                             </div>
                             <p class="comment-content">@comment.Content</p>
                         </article>
@@ -178,13 +183,13 @@
     private string? _commentSubmitError;
     private List<PostCommentResponse> _comments = [];
     private const int CommentContentMaxLength = 2000;
-    private const string CurrentUserName = "Alex Johnson";
     private string CommentsPanelId => $"comments-{Post.Id:N}";
     private string CommentInputId => $"comment-input-{Post.Id:N}";
 
-    private string GetDefaultAvatar()
+    private string GetDefaultAvatar(string? authorName = null)
     {
-        return $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(Post.AuthorName)}&background=random";
+        var name = authorName ?? Post.AuthorName;
+        return $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(name)}&background=random";
     }
 
     private string FormatTime(DateTime createdAt)
@@ -251,7 +256,7 @@
         _commentSubmitError = null;
         try
         {
-            var request = new CreatePostCommentRequest(CurrentUserName, _commentText.Trim());
+            var request = new CreatePostCommentRequest(_commentText.Trim());
             var created = await PostService.CreatePostCommentAsync(Post.Id, request);
             _comments.Add(created);
             Post.CommentCount = _comments.Count;

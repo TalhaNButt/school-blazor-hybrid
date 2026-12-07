@@ -80,8 +80,6 @@
     private string? _currentMediaType;
     private bool _isPublishing;
 
-    private string AvatarUrl => "https://ui-avatars.com/api/?name=User&background=random";
-
     private bool CanPublish =>
         !_isPublishing &&
         (!string.IsNullOrWhiteSpace(_contentText) || !string.IsNullOrEmpty(_mediaPreviewUrl));
@@ -112,9 +110,6 @@
 
         var post = new Post
         {
-            AuthorName = "Current User",
-            AuthorAvatarUrl = AvatarUrl,
-            CreatedAt = DateTime.Now,
             Type = string.IsNullOrEmpty(_mediaPreviewUrl)
                 ? PostType.Text
                 : (_currentMediaType?.StartsWith("video/") == true ? PostType.Video : PostType.Image),

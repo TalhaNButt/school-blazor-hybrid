@@ -11,6 +11,8 @@ public sealed class Post : Entity
     private Post() { }
 
     public string AuthorName { get; private set; } = string.Empty;
+    public byte[]? AuthorAvatar { get; private set; }
+    public string? AuthorAvatarContentType { get; private set; }
     public string? ContentText { get; private set; }
     public string? MediaUrl { get; private set; }
     public string? MediaType { get; private set; }
@@ -19,13 +21,28 @@ public sealed class Post : Entity
     public int ShareCount { get; private set; }
     public int FavoriteCount { get; private set; }
 
-    public static Post Create(string authorName, string? contentText, string? mediaUrl, string? mediaType, DateTime createdAtUtc)
+    public static Post Create(
+        string authorName,
+        byte[]? authorAvatar,
+        string? authorAvatarContentType,
+        string? contentText,
+        string? mediaUrl,
+        string? mediaType,
+        DateTime createdAtUtc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(authorName);
 
+        var normalizedAuthorName = authorName.Trim();
+        if (normalizedAuthorName.Length > AuthorNameMaxLength)
+        {
+            throw new ArgumentException($"Author name cannot exceed {AuthorNameMaxLength} characters.", nameof(authorName));
+        }
+
         return new Post
         {
-            AuthorName = authorName.Trim(),
+            AuthorName = normalizedAuthorName,
+            AuthorAvatar = authorAvatar?.ToArray(),
+            AuthorAvatarContentType = authorAvatarContentType,
             ContentText = contentText,
             MediaUrl = mediaUrl,
             MediaType = mediaType,

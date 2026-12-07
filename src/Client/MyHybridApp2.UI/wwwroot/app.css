@@ -724,8 +724,23 @@ h1:focus {
     border-radius: 10px;
 }
 
+.comment-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.comment-avatar {
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 2rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 .comment-meta {
     display: flex;
+    flex: 1;
     align-items: baseline;
     justify-content: space-between;
     gap: 0.75rem;

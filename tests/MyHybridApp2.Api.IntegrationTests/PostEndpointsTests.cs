@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
 using MyHybridApp2.Shared.Posts;
 
 namespace MyHybridApp2.Api.IntegrationTests;
@@ -35,7 +36,7 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
         var ct = TestContext.Current.CancellationToken;
 
         var create = await _client.PostAsJsonAsync(
-            "/api/posts", new CreatePostRequest("Jane", "Hello #dotnet", null, null), ct);
+            "/api/posts", new CreatePostRequest("Hello #dotnet", null, null), ct);
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
         var created = await create.Content.ReadFromJsonAsync<PostResponse>(ct);
 
@@ -51,7 +52,7 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     {
         var ct = TestContext.Current.CancellationToken;
         var create = await _client.PostAsJsonAsync(
-            "/api/posts", new CreatePostRequest("Jane", "Like me", null, null), ct);
+            "/api/posts", new CreatePostRequest("Like me", null, null), ct);
         var created = await create.Content.ReadFromJsonAsync<PostResponse>(ct);
 
         var like = await _client.PostAsync($"/api/posts/{created!.Id}/like", content: null, ct);
@@ -64,7 +65,7 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     public async Task CreatePost_Invalid_ReturnsValidationProblem()
     {
         var response = await _client.PostAsJsonAsync(
-            "/api/posts", new CreatePostRequest("Ignored", " ", null, null), TestContext.Current.CancellationToken);
+            "/api/posts", new CreatePostRequest(" ", null, null), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -82,13 +83,15 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     public async Task PostComments_CreateAndList_PreservesAuthorContentAndTimestamp()
     {
         var ct = TestContext.Current.CancellationToken;
+        var avatar = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1 };
         var postResponse = await _client.PostAsJsonAsync(
-            "/api/posts", new CreatePostRequest("Jane", "Comment on this", null, null), ct);
+            "/api/posts", new CreatePostRequest("Comment on this", null, null), ct);
         var post = await postResponse.Content.ReadFromJsonAsync<PostResponse>(ct);
+        await UploadAvatarAsync(avatar, ct);
 
         var createResponse = await _client.PostAsJsonAsync(
             $"/api/posts/{post!.Id}/comments",
-            new CreatePostCommentRequest("Alex Johnson", "A useful comment."),
+            new CreatePostCommentRequest("A useful comment."),
             ct);
 
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
@@ -98,6 +101,7 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Equal(post.Id, created.PostId);
         Assert.Equal("integration.test", created.AuthorName);
         Assert.Equal("A useful comment.", created.Content);
+        Assert.Equal($"data:image/png;base64,{Convert.ToBase64String(avatar)}", created.AuthorAvatarUrl);
         Assert.InRange(
             (DateTimeOffset.UtcNow - created.CreatedAt).Duration(),
             TimeSpan.Zero,
@@ -105,7 +109,7 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
 
         var secondCreateResponse = await _client.PostAsJsonAsync(
             $"/api/posts/{post.Id}/comments",
-            new CreatePostCommentRequest("Sam Lee", "A second comment."),
+            new CreatePostCommentRequest("A second comment."),
             ct);
         Assert.Equal(HttpStatusCode.Created, secondCreateResponse.StatusCode);
         var secondCreated = await secondCreateResponse.Content.ReadFromJsonAsync<PostCommentResponse>(ct);
@@ -134,12 +138,12 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     {
         var ct = TestContext.Current.CancellationToken;
         var postResponse = await _client.PostAsJsonAsync(
-            "/api/posts", new CreatePostRequest("Jane", "Comment on this", null, null), ct);
+            "/api/posts", new CreatePostRequest("Comment on this", null, null), ct);
         var post = await postResponse.Content.ReadFromJsonAsync<PostResponse>(ct);
 
         var response = await _client.PostAsJsonAsync(
             $"/api/posts/{post!.Id}/comments",
-            new CreatePostCommentRequest("Alex Johnson", " "),
+            new CreatePostCommentRequest(" "),
             ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -154,5 +158,46 @@ public sealed class PostEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreatePost_SnapshotsAuthenticatedAuthorAndAvatar()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var originalAvatar = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1 };
+        var updatedAvatar = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 2 };
+
+        await UploadAvatarAsync(originalAvatar, ct);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/posts")
+        {
+            Content = JsonContent.Create(new CreatePostRequest("A post", null, null))
+        };
+        request.Headers.Add("X-Test-Given-Name", "Taylor");
+        request.Headers.Add("X-Test-Family-Name", "Example");
+        using var createResponse = await _client.SendAsync(request, ct);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+        var created = await createResponse.Content.ReadFromJsonAsync<PostResponse>(ct);
+
+        await UploadAvatarAsync(updatedAvatar, ct);
+
+        var fetched = await _client.GetFromJsonAsync<PostResponse>($"/api/posts/{created!.Id}", ct);
+        var feed = await _client.GetFromJsonAsync<List<PostResponse>>("/api/posts", ct);
+        var fromFeed = Assert.Single(feed!, post => post.Id == created.Id);
+
+        Assert.Equal("Taylor Example", created.AuthorName);
+        Assert.Equal($"data:image/png;base64,{Convert.ToBase64String(originalAvatar)}", created.AuthorAvatarUrl);
+        Assert.Equal($"data:image/png;base64,{Convert.ToBase64String(originalAvatar)}", fetched!.AuthorAvatarUrl);
+        Assert.Equal(created.AuthorName, fetched.AuthorName);
+        Assert.Equal(created.AuthorAvatarUrl, fromFeed.AuthorAvatarUrl);
+    }
+
+    private async Task UploadAvatarAsync(byte[] avatar, CancellationToken cancellationToken)
+    {
+        using var content = new ByteArrayContent(avatar);
+        content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        using var response = await _client.PutAsync("/api/me/avatar", content, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 }

@@ -25,6 +25,8 @@ internal sealed class TestAuthenticationHandler(
             new Claim("preferred_username", "integration.test"),
             new Claim("roles", Request.Headers["X-Test-Role"].FirstOrDefault() ?? "teacher")
         };
+        AddOptionalClaim(claims, "given_name", "X-Test-Given-Name");
+        AddOptionalClaim(claims, "family_name", "X-Test-Family-Name");
         if (!Request.Headers.ContainsKey("X-Test-Without-School"))
         {
             claims.Add(new Claim(
@@ -36,5 +38,14 @@ internal sealed class TestAuthenticationHandler(
         var ticket = new AuthenticationTicket(principal, Scheme.Name);
 
         return Task.FromResult(AuthenticateResult.Success(ticket));
+    }
+
+    private void AddOptionalClaim(List<Claim> claims, string claimType, string headerName)
+    {
+        var value = Request.Headers[headerName].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            claims.Add(new Claim(claimType, value));
+        }
     }
 }
