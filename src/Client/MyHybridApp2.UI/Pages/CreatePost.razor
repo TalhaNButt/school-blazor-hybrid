@@ -10,13 +10,12 @@
         </div>
         <button type="button" class="publish-btn @(_isPublishing ? "is-publishing" : string.Empty)"
                 @onclick="HandlePublish"
-                aria-label="Publish post"
+                aria-label="@(_isPublishing ? "Publishing post" : "Publish post")"
                 aria-busy="@_isPublishing"
                 disabled="@(!CanPublish)">
             @if (_isPublishing)
             {
-                <span class="spinner-small"></span>
-                <span>Publishing...</span>
+                <span class="spinner-small" aria-hidden="true"></span>
             }
             else
             {
@@ -118,12 +117,18 @@
             MediaType = _currentMediaType
         };
 
-        var created = await PostService.CreatePostAsync(post);
-        await OnPostCreated.InvokeAsync(created);
+        try
+        {
+            var created = await PostService.CreatePostAsync(post);
+            await OnPostCreated.InvokeAsync(created);
 
-        _contentText = string.Empty;
-        _mediaPreviewUrl = null;
-        _currentMediaType = null;
-        _isPublishing = false;
+            _contentText = string.Empty;
+            _mediaPreviewUrl = null;
+            _currentMediaType = null;
+        }
+        finally
+        {
+            _isPublishing = false;
+        }
     }
 }

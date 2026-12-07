@@ -5,94 +5,96 @@
 <PageTitle>Home</PageTitle>
 
 <div class="feed-container">
-    <!-- App Bar -->
-    <header class="feed-header">
-        @if (!string.IsNullOrWhiteSpace(SchoolName) && !string.IsNullOrWhiteSpace(SectionName))
+    <div class="feed-scroll-content">
+        <!-- App Bar -->
+        <header class="feed-header">
+            @if (!string.IsNullOrWhiteSpace(SchoolName) && !string.IsNullOrWhiteSpace(SectionName))
+            {
+                <p class="feed-selection">@SchoolName <span aria-hidden="true">·</span> @SectionName</p>
+            }
+            @* @if (IsMobilePlatform)
+            {
+                <div class="header-left">
+                    <button class="menu-btn" @onclick="ToggleSidebar">☰</button>
+                </div>
+            } *@
+        </header>
+
+        <!-- Create Post Section -->
+        <section class="feed-create-section">
+            <CreatePost OnPostCreated="HandlePostCreated" />
+        </section>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+            <button class="@AllTabClass" @onclick="SetFilterAll">All</button>
+            <button class="@FollowingTabClass" @onclick="SetFilterFollowing">Following</button>
+            <button class="@MediaTabClass" @onclick="SetFilterMedia">Media</button>
+            <button class="@FavoritesTabClass" @onclick="SetFilterFavorites">Favorites</button>
+        </div>
+
+        <!-- Posts Feed -->
+        @if (_isLoading)
         {
-            <p class="feed-selection">@SchoolName <span aria-hidden="true">·</span> @SectionName</p>
-        }
-        @* @if (IsMobilePlatform)
-        {
-            <div class="header-left">
-                <button class="menu-btn" @onclick="ToggleSidebar">☰</button>
+            <div class="loading-state">
+                <div class="spinner-large"></div>
+                <p>Loading feed...</p>
             </div>
-        } *@
-    </header>
+        }
+        else if (_filteredPosts.Count == 0)
+        {
+            <div class="empty-state">
+                @if (_posts.Count == 0)
+                {
+                    <div class="empty-icon">📝</div>
+                    <h2>No posts yet</h2>
+                    <p>Be the first to create a post!</p>
+                }
+                else if (_activeFilter == "favorites")
+                {
+                    <div class="empty-icon">⭐</div>
+                    <h2>No favorites yet</h2>
+                    <p>Posts you favorite will appear here.</p>
+                }
+                else
+                {
+                    <div class="empty-icon">🔎</div>
+                    <h2>No posts match this filter</h2>
+                    <p>Try another feed filter.</p>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="posts-list">
+                @foreach (var post in _filteredPosts)
+                {
+                    <PostItem
+                        Post="post"
+                        OnPostUpdated="HandlePostUpdated"
+                        OnPostDeleted="HandlePostDeleted" />
+                }
+            </div>
 
-    <!-- Create Post Section -->
-    <section class="feed-create-section">
-        <CreatePost OnPostCreated="HandlePostCreated" />
-    </section>
-
-    <!-- Filter Tabs -->
-    <div class="filter-tabs">
-        <button class="@AllTabClass" @onclick="SetFilterAll">All</button>
-        <button class="@FollowingTabClass" @onclick="SetFilterFollowing">Following</button>
-        <button class="@MediaTabClass" @onclick="SetFilterMedia">Media</button>
-        <button class="@FavoritesTabClass" @onclick="SetFilterFavorites">Favorites</button>
+            <!-- Infinite Scroll Loader -->
+            @if (_hasMorePosts)
+            {
+                <div class="load-more-section">
+                    <button class="load-more-btn" @onclick="LoadMorePosts" @onclick:preventDefault>
+                        @if (_isLoadingMore)
+                        {
+                            <span class="spinner-small"></span>
+                            @* Loading... *@
+                        }
+                        else
+                        {
+                            @* Load More *@
+                        }
+                    </button>
+                </div>
+            }
+        }
     </div>
-
-    <!-- Posts Feed -->
-    @if (_isLoading)
-    {
-        <div class="loading-state">
-            <div class="spinner-large"></div>
-            <p>Loading feed...</p>
-        </div>
-    }
-    else if (_filteredPosts.Count == 0)
-    {
-        <div class="empty-state">
-            @if (_posts.Count == 0)
-            {
-                <div class="empty-icon">📝</div>
-                <h2>No posts yet</h2>
-                <p>Be the first to create a post!</p>
-            }
-            else if (_activeFilter == "favorites")
-            {
-                <div class="empty-icon">⭐</div>
-                <h2>No favorites yet</h2>
-                <p>Posts you favorite will appear here.</p>
-            }
-            else
-            {
-                <div class="empty-icon">🔎</div>
-                <h2>No posts match this filter</h2>
-                <p>Try another feed filter.</p>
-            }
-        </div>
-    }
-    else
-    {
-        <div class="posts-list">
-            @foreach (var post in _filteredPosts)
-            {
-                <PostItem 
-                    Post="post" 
-                    OnPostUpdated="HandlePostUpdated"
-                    OnPostDeleted="HandlePostDeleted" />
-            }
-        </div>
-
-        <!-- Infinite Scroll Loader -->
-        @if (_hasMorePosts)
-        {
-            <div class="load-more-section">
-                <button class="load-more-btn" @onclick="LoadMorePosts" @onclick:preventDefault>
-                    @if (_isLoadingMore)
-                    {
-                        <span class="spinner-small"></span>
-                        @* Loading... *@
-                    }
-                    else
-                    {
-                        @* Load More *@
-                    }
-                </button>
-            </div>
-        }
-    }
 
     <BottomNavigation />
 </div>

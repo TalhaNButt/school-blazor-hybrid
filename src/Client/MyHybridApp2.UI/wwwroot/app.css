@@ -510,9 +510,19 @@ h1:focus {
 }
 
 .publish-btn.is-publishing {
-    width: auto;
-    padding: 0.75rem 1rem;
-    gap: 0.5rem;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+}
+
+.publish-btn.is-publishing:disabled {
+    background: var(--primary-color);
+    cursor: wait;
+}
+
+.publish-btn.is-publishing .spinner-small {
+    border-color: rgba(255, 255, 255, 0.45);
+    border-top-color: white;
 }
 
 .publish-btn:hover:not(:disabled) {
@@ -820,19 +830,41 @@ h1:focus {
 }
 
 .comment-submit {
-    padding: 0.55rem 1rem;
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
     border: 0;
-    border-radius: 20px;
+    border-radius: 50%;
     background: var(--primary-color);
     color: white;
     cursor: pointer;
     font-weight: 600;
 }
 
+.comment-submit-icon {
+    width: 20px;
+    height: 20px;
+}
+
 .comment-submit:disabled {
     background: var(--border);
     color: var(--text-primary);
     cursor: not-allowed;
+}
+
+.comment-submit.is-submitting:disabled {
+    background: var(--primary-color);
+    color: white;
+    cursor: wait;
+}
+
+.comment-submit.is-submitting .spinner-small {
+    border-color: rgba(255, 255, 255, 0.45);
+    border-top-color: white;
 }
 
 .share-btn .share-icon { color: var(--text-secondary); }
@@ -1024,6 +1056,53 @@ h1:focus {
 
     .bottom-nav {
         padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+}
+
+@media (max-width: 640px) {
+    .page--feed {
+        height: calc(100vh - env(safe-area-inset-top, 0px));
+        height: calc(100dvh - env(safe-area-inset-top, 0px));
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .page--feed > main {
+        display: flex;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .page--feed > main > article.content {
+        display: flex;
+        min-height: 0;
+        flex-direction: column;
+        overflow: hidden;
+        box-sizing: border-box;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+    .feed-container {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .feed-scroll-content {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .bottom-nav {
+        position: static;
+        z-index: 2;
+        flex-shrink: 0;
     }
 }
 

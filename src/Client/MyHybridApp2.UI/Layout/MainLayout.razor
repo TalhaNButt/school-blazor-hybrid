@@ -1,8 +1,9 @@
 ﻿@inherits LayoutComponentBase
 @inject IAuthenticationService AuthService
 @inject ILogger<MainLayout> Logger
+@inject NavigationManager NavigationManager
 
-<div class="page">
+<div class="page @(IsHomeFeed ? "page--feed" : string.Empty)">
     <AuthorizeView>
         <Authorized>
         <div class="sidebar">
@@ -19,6 +20,12 @@
 </div>
 
 @code {
+    private bool IsHomeFeed =>
+        string.Equals(
+            NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Split('?', '#')[0].Trim('/'),
+            "home",
+            StringComparison.OrdinalIgnoreCase);
+
     private async Task HandleLogout()
     {
         try
