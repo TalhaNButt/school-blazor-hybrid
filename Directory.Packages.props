@@ -21,6 +21,8 @@
 
   <ItemGroup Label="Client">
     <PackageVersion Include="Duende.IdentityModel.OidcClient" Version="7.1.1" />
+    <PackageVersion Include="Microsoft.Maui.DevFlow.Agent" Version="0.1.0-preview.14.26531.2" />
+    <PackageVersion Include="Microsoft.Maui.DevFlow.Blazor" Version="0.1.0-preview.14.26531.2" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.14" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.14" />

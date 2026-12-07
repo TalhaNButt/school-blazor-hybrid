@@ -52,6 +52,11 @@
         <JavaSdkDirectory>/Library/Java/JavaVirtualMachines/msopenjdk-17/Contents/Home</JavaSdkDirectory>
     </PropertyGroup>
 
+    <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+        <DefineConstants>$(DefineConstants);MAUI_DEVFLOW</DefineConstants>
+        <MauiDevFlowIncludeProjectPath>true</MauiDevFlowIncludeProjectPath>
+    </PropertyGroup>
+
     <PropertyGroup Condition="$(TargetFramework.Contains('-maccatalyst'))">
         <CodesignEntitlements>Platforms/MacCatalyst/Entitlements.plist</CodesignEntitlements>
     </PropertyGroup>
@@ -85,6 +90,11 @@
         <PackageReference Include="Microsoft.Maui.Controls" VersionOverride="$(MauiVersion)" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" VersionOverride="$(MauiVersion)" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+        <PackageReference Include="Microsoft.Maui.DevFlow.Agent" />
+        <PackageReference Include="Microsoft.Maui.DevFlow.Blazor" />
     </ItemGroup>
 
     <ItemGroup>

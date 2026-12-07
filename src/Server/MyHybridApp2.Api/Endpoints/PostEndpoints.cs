@@ -1,4 +1,5 @@
 using MyHybridApp2.Application.Posts;
+using MyHybridApp2.Application.UserProfiles;
 using MyHybridApp2.Shared.Posts;
 using System.Security.Claims;
 
@@ -21,11 +22,18 @@ internal static class PostEndpoints
         posts.MapPost("/", async (
                 CreatePostRequest request,
                 CreatePost handler,
+                IUserProfileService profiles,
                 ClaimsPrincipal user,
                 CancellationToken ct) =>
             {
+                var subject = user.FindFirstValue("sub");
+                var avatar = string.IsNullOrWhiteSpace(subject)
+                    ? null
+                    : await profiles.GetAvatarAsync(subject, ct);
                 var post = await handler.HandleAsync(
-                    request with { AuthorName = GetDisplayName(user) },
+                    request,
+                    GetDisplayName(user),
+                    avatar,
                     ct);
                 return TypedResults.CreatedAtRoute(post, "GetPostById", new { id = post.Id });
             })
@@ -50,12 +58,19 @@ internal static class PostEndpoints
                     Guid postId,
                     CreatePostCommentRequest request,
                     CreatePostComment handler,
+                    IUserProfileService profiles,
                     ClaimsPrincipal user,
                     CancellationToken ct) =>
                 {
+                    var subject = user.FindFirstValue("sub");
+                    var avatar = string.IsNullOrWhiteSpace(subject)
+                        ? null
+                        : await profiles.GetAvatarAsync(subject, ct);
                     var comment = await handler.HandleAsync(
                         postId,
-                        request with { AuthorName = GetDisplayName(user) },
+                        request,
+                        GetDisplayName(user),
+                        avatar,
                         ct);
                     return TypedResults.CreatedAtRoute(
                         comment,
@@ -76,11 +91,22 @@ internal static class PostEndpoints
         return app;
     }
 
-    private static string GetDisplayName(ClaimsPrincipal user) =>
-        user.FindFirstValue("preferred_username")
-        ?? user.FindFirstValue(ClaimTypes.Name)
-        ?? user.FindFirstValue("sub")
-        ?? throw new InvalidOperationException("The authenticated user has no display name.");
+    private static string GetDisplayName(ClaimsPrincipal user)
+    {
+        var fullName = string.Join(' ', new[]
+        {
+            user.FindFirstValue("given_name"),
+            user.FindFirstValue("family_name")
+        }.Where(name => !string.IsNullOrWhiteSpace(name)));
+
+        return !string.IsNullOrWhiteSpace(fullName)
+            ? fullName
+            : user.FindFirstValue("name")
+                ?? user.FindFirstValue("preferred_username")
+                ?? user.FindFirstValue(ClaimTypes.Name)
+                ?? user.FindFirstValue("sub")
+                ?? throw new InvalidOperationException("The authenticated user has no display name.");
+    }
 
     private static void MapInteraction(RouteGroupBuilder group, string pattern, PostInteraction interaction, bool isPost)
     {
