@@ -1,9 +1,16 @@
 <Router AppAssembly="typeof(Routes).Assembly" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
-            <NotAuthorized>
+            <NotAuthorized Context="authState">
                 <LayoutView Layout="typeof(Layout.MainLayout)">
-                    <p>You need to sign in to access this page. <a href="/login">Sign in</a></p>
+                    @if (authState.User.Identity?.IsAuthenticated == true)
+                    {
+                        <p>Your account is signed in but does not have permission to access this page.</p>
+                    }
+                    else
+                    {
+                        <p>You need to sign in to access this page. <a href="/login">Sign in</a></p>
+                    }
                 </LayoutView>
             </NotAuthorized>
             <Authorizing>

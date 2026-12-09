@@ -42,6 +42,9 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("SchoolStaff", policy => policy
         .RequireAuthenticatedUser()
         .RequireRole("teacher", "admin"));
+    options.AddPolicy("Teacher", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireRole("teacher"));
 });
 
 builder.Services

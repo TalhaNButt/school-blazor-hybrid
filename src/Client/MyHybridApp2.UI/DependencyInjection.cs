@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
+using MyHybridApp2.Contracts.TeacherProfiles;
 using MyHybridApp2.UI.Services;
 
 namespace MyHybridApp2.UI;
@@ -31,6 +32,8 @@ public static class DependencyInjection
         services.AddHttpClient<ISectionRecordStore, ApiSectionRecordStore>(client => client.BaseAddress = apiBaseAddress)
             .AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<IUserAvatarService, ApiUserAvatarService>(client => client.BaseAddress = apiBaseAddress)
+            .AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<ITeacherProfileStore, ApiTeacherProfileStore>(client => client.BaseAddress = apiBaseAddress)
             .AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<ApiPostService>(client => client.BaseAddress = apiBaseAddress)
             .AddHttpMessageHandler<BearerTokenHandler>();
