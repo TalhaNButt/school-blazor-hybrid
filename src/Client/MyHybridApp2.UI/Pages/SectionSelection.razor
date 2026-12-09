@@ -1,5 +1,6 @@
 @page "/section-selection"
 @using Microsoft.AspNetCore.Components
+@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider
 
 <PageTitle>Select a Section</PageTitle>
 
@@ -17,9 +18,9 @@
         <p class="section-selection__intro">Select a section to continue to its feed.</p>
     </header>
 
-    @if (string.IsNullOrWhiteSpace(SchoolId))
+    @if (!_isAuthorizedSchool)
     {
-        <p class="section-selection__empty">Choose a school before selecting a section.</p>
+        <p class="section-selection__empty">Your account is not assigned to this school.</p>
     }
     else if (_sections.Count == 0)
     {
@@ -84,10 +85,18 @@
     };
 
     private IReadOnlyList<Section> _sections = Array.Empty<Section>();
+    private bool _isAuthorizedSchool;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        _sections = SchoolId is not null && SectionsBySchool.TryGetValue(SchoolId, out var sections)
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var authenticatedSchoolId = user.FindFirst("school_id")?.Value;
+        _isAuthorizedSchool =
+            !string.IsNullOrWhiteSpace(SchoolId) &&
+            string.Equals(authenticatedSchoolId, SchoolId, StringComparison.Ordinal);
+        _sections = _isAuthorizedSchool &&
+                    SchoolId is not null &&
+                    SectionsBySchool.TryGetValue(SchoolId, out var sections)
             ? sections
             : Array.Empty<Section>();
     }

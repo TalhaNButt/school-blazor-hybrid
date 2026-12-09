@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      // Everyday option: backend runs in Podman, you debug the app.
+      // Everyday option: backend (including Keycloak) runs in Podman, you debug the app.
       // Pick the platform/device (Windows, Android emulator, ...) in the status bar first.
       "name": "1. App + Backend (Podman)",
       "type": "maui",
@@ -10,7 +10,7 @@
       "preLaunchTask": "backend: up"
     },
     {
-      // Debug the API itself (breakpoints in Api/Application/Infrastructure). PostgreSQL still runs in Podman.
+      // Debug the API itself (breakpoints in Api/Application/Infrastructure). PostgreSQL and Keycloak run in Podman.
       "name": "2. API (debug) + DB (Podman)",
       "type": "coreclr",
       "request": "launch",

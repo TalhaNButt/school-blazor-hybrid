@@ -6,7 +6,7 @@
 <article class="post-card" @onclick="HandleCardClick">
     <!-- Header -->
     <div class="post-header">
-        <img src="@Post.AuthorAvatarUrl ?? GetDefaultAvatar()" alt="@Post.AuthorName" class="avatar" />
+        <img src="@(Post.AuthorAvatarUrl ?? GetDefaultAvatar())" alt="@Post.AuthorName" class="avatar" />
         <div class="post-meta">
             <span class="author-name">@Post.AuthorName</span>
             <span class="post-time">@FormatTime(Post.CreatedAt)</span>
@@ -123,11 +123,16 @@
                     @foreach (var comment in _comments)
                     {
                         <article class="comment-item" @key="comment.Id">
-                            <div class="comment-meta">
-                                <span class="comment-author">@comment.AuthorName</span>
-                                <time class="comment-time" datetime="@comment.CreatedAt.ToString("O")">
-                                    @FormatCommentTime(comment.CreatedAt)
-                                </time>
+                            <div class="comment-heading">
+                                <img class="comment-avatar"
+                                     src="@(comment.AuthorAvatarUrl ?? GetDefaultAvatar(comment.AuthorName))"
+                                     alt="" />
+                                <div class="comment-meta">
+                                    <span class="comment-author">@comment.AuthorName</span>
+                                    <time class="comment-time" datetime="@comment.CreatedAt.ToString("O")">
+                                        @FormatCommentTime(comment.CreatedAt)
+                                    </time>
+                                </div>
                             </div>
                             <p class="comment-content">@comment.Content</p>
                         </article>
@@ -152,10 +157,29 @@
                 <div class="comment-compose-actions">
                     <span class="comment-char-count">@_commentText.Length / @CommentContentMaxLength</span>
                     <button type="button"
-                            class="comment-submit"
+                            class="comment-submit @(_isSubmittingComment ? "is-submitting" : string.Empty)"
                             @onclick="SubmitCommentAsync"
+                            aria-label="@(_isSubmittingComment ? "Posting comment" : "Post comment")"
+                            aria-busy="@_isSubmittingComment"
+                            title="Post comment"
                             disabled="@(!_commentsLoaded || _isSubmittingComment || string.IsNullOrWhiteSpace(_commentText))">
-                        @(_isSubmittingComment ? "Posting..." : "Post comment")
+                        @if (_isSubmittingComment)
+                        {
+                            <span class="spinner-small" aria-hidden="true"></span>
+                        }
+                        else
+                        {
+                            <svg class="comment-submit-icon"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="M5 12h14M13 6l6 6-6 6" />
+                            </svg>
+                        }
                     </button>
                 </div>
             </div>
@@ -178,13 +202,13 @@
     private string? _commentSubmitError;
     private List<PostCommentResponse> _comments = [];
     private const int CommentContentMaxLength = 2000;
-    private const string CurrentUserName = "Alex Johnson";
     private string CommentsPanelId => $"comments-{Post.Id:N}";
     private string CommentInputId => $"comment-input-{Post.Id:N}";
 
-    private string GetDefaultAvatar()
+    private string GetDefaultAvatar(string? authorName = null)
     {
-        return $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(Post.AuthorName)}&background=random";
+        var name = authorName ?? Post.AuthorName;
+        return $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(name)}&background=random";
     }
 
     private string FormatTime(DateTime createdAt)
@@ -251,7 +275,7 @@
         _commentSubmitError = null;
         try
         {
-            var request = new CreatePostCommentRequest(CurrentUserName, _commentText.Trim());
+            var request = new CreatePostCommentRequest(_commentText.Trim());
             var created = await PostService.CreatePostCommentAsync(Post.Id, request);
             _comments.Add(created);
             Post.CommentCount = _comments.Count;

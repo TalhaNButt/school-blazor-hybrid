@@ -16,7 +16,10 @@ internal static class PostMappings
         post.LikeCount,
         post.ShareCount,
         post.FavoriteCount,
-        commentCount);
+        commentCount,
+        post.AuthorAvatar is null || post.AuthorAvatarContentType is null
+            ? null
+            : $"data:{post.AuthorAvatarContentType};base64,{Convert.ToBase64String(post.AuthorAvatar)}");
 
     private static PostType GetPostType(string? mediaType) => mediaType switch
     {

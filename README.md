@@ -48,7 +48,7 @@ tests/
 
 ### Quick start: whole backend in one command (Podman or Docker)
 
-`compose.yaml` starts PostgreSQL, applies EF Core migrations (a one-shot `migrations` container), then starts the API.
+`compose.yaml` starts PostgreSQL, Keycloak, applies EF Core migrations (a one-shot `migrations` container), then starts the API.
 The image is built from `src/Server/MyHybridApp2.Api/Containerfile`.
 
 ```bash
@@ -60,6 +60,7 @@ podman compose up --build -d      # or: docker compose up --build -d
 | http://localhost:5206/scalar | API docs / try requests |
 | http://localhost:5206/health | `Healthy` when the API can reach the database |
 | `localhost:5432` | PostgreSQL (`localuser` / `local_password`, database `school_database`) |
+| http://localhost:5207 | Keycloak (`admin` / `local_keycloak_admin`, realm `school-connect`) |
 
 Then run the MAUI app (F5, or `dotnet build src/Client/MyHybridApp2 -t:Run -f net10.0-windows10.0.19041.0`). It is a native app, so it runs outside containers.
 
@@ -72,6 +73,57 @@ podman compose down -v            # stop and delete the database
 
 To change credentials or ports, copy `.env.example` to `.env` and edit it.
 
+### Keycloak authentication and authorization
+
+The MAUI client is a public OIDC client and uses the system browser with Authorization Code + PKCE. It stores tokens in platform secure storage and sends the access token as a bearer token. The API validates token signatures, issuer and the `school-connect-api` audience. The client never collects or sends passwords to the API.
+
+The mobile client's sign-in and post-logout callback is `myhybridapp2://callback`. Keycloak must allow that exact value in the `school-connect-mobile` client's **Valid post logout redirect URIs**. Realm JSON imports do not overwrite an already-created realm, so update this setting in the Keycloak Admin Console for existing installations.
+
+On the first local startup, Keycloak imports `deploy/keycloak/realm-school-connect.json`, creating:
+
+- Realm: `school-connect`
+- Public MAUI client: `school-connect-mobile`
+- API audience client: `school-connect-api`
+- Realm roles: `admin`, `teacher`, `student`
+- Access-token mappers for roles, API audience, and the `school_id` user attribute
+
+To give your existing Keycloak user the teacher role, open the Keycloak Admin Console (`http://localhost:5207` locally), choose the `school-connect` realm, then **Users** → select your user → **Role mapping** → **Assign role**. Filter to **Realm roles**, select `teacher`, and assign it. The role already exists in the imported realm, and its access-token mapper emits it as the API's `roles` claim. Sign out and back in so the next access token contains the updated role. The API teacher-profile endpoint additionally requires this role; the profile page is hidden from other roles.
+
+Set the user's `school_id` attribute (for example `oakridge-school`) if they need school-scoped features. `teacher` and `admin` users can manage calendar events and section records; only those roles can read the roster's attendance and diary data. The API derives the school from the validated token, not a query parameter. Posts and calendar data are not currently school-scoped in the data model.
+
+The signed-in sidebar reads the user's first and last name from Keycloak's `profile` claims (`given_name` and `family_name`). Profile photos are app-owned: the API stores them in the `user_profiles` table, keyed by the immutable Keycloak `sub` claim; it does not duplicate passwords or manage Keycloak accounts. Use **Change photo** in the sidebar to upload a PNG, JPEG, or WebP image up to 2 MB. The authenticated `GET` and `PUT /api/me/avatar` endpoints always resolve the profile from the caller's token, so clients cannot choose another user's profile.
+
+Teacher details are stored separately in `teacher_profiles` and matched to the immutable Keycloak `sub`. The authenticated, read-only `GET /api/me/teacher-profile` endpoint requires the `teacher` realm role and returns only the caller's row; no profile-edit endpoint is exposed. To populate a teacher record, use the Keycloak user's ID (the `sub` claim) as `IdentitySubject` when inserting into `teacher_profiles`, for example:
+
+```sql
+INSERT INTO teacher_profiles
+    ("IdentitySubject", "FirstName", "MiddleName", "LastName", "Gender", "BloodGroup",
+     "DateOfBirth", "ContactNumber", "Email", "AcademicInstitute", "AcademicDegree", "Experience")
+VALUES
+    ('<KEYCLOAK_USER_ID>', 'First name', NULL, 'Last name', NULL, NULL,
+     NULL, NULL, NULL, NULL, NULL, NULL)
+ON CONFLICT ("IdentitySubject") DO UPDATE SET
+    "FirstName" = EXCLUDED."FirstName",
+    "MiddleName" = EXCLUDED."MiddleName",
+    "LastName" = EXCLUDED."LastName",
+    "Gender" = EXCLUDED."Gender",
+    "BloodGroup" = EXCLUDED."BloodGroup",
+    "DateOfBirth" = EXCLUDED."DateOfBirth",
+    "ContactNumber" = EXCLUDED."ContactNumber",
+    "Email" = EXCLUDED."Email",
+    "AcademicInstitute" = EXCLUDED."AcademicInstitute",
+    "AcademicDegree" = EXCLUDED."AcademicDegree",
+    "Experience" = EXCLUDED."Experience";
+```
+
+Apply the `AddTeacherProfiles` EF migration with the normal compose startup or `dotnet ef database update`.
+
+The Keycloak realm JSON and `start-dev` container settings are for local development only. Do not use the example admin/database passwords or HTTP configuration in production. Configure a public HTTPS Keycloak issuer and matching API `Identity` settings, and replace the release identity URL in `MauiProgram.cs`.
+
+The development MAUI configuration uses `localhost:5207` on Apple platforms and `10.0.2.2:5207` on the Android emulator. For a physical device, configure a reachable HTTPS Keycloak hostname and add that exact issuer to the API's `Identity:ValidIssuers`. Windows sign-in is currently unavailable because MAUI `WebAuthenticator` does not support Windows; Android, iOS, and Mac Catalyst are the configured native targets.
+
+The API integration-test host uses a test-only authentication scheme. It does not change or bypass the production bearer-token configuration.
+
 > If you also run the API from VS Code/`dotnet run`, stop the `api` container first (`podman compose stop api`), because both use port 5206.
 
 ### Running from VS Code
@@ -80,8 +132,8 @@ Install the recommended extensions (C# Dev Kit, .NET MAUI). VS Code prompts for 
 
 | Configuration | What starts | Use it when |
 |---|---|---|
-| **1. App + Backend (Podman)** | Podman: PostgreSQL + migrations + API (waits for `/health`), then the MAUI app under the debugger | Everyday app work |
-| **2. API (debug) + DB (Podman)** | Podman: PostgreSQL + migrations. The API runs locally under the debugger and opens `/scalar` | Debugging API code |
+| **1. App + Backend (Podman)** | Podman: PostgreSQL + Keycloak + migrations + API (waits for `/health`), then the MAUI app under the debugger | Everyday app work |
+| **2. API (debug) + DB (Podman)** | Podman: PostgreSQL + Keycloak + migrations. The API runs locally under the debugger and opens `/scalar` | Debugging API code |
 | **3. Full debug: API + App** | Configuration 2 plus the MAUI app, debugging both | Tracing a request end to end |
 
 Pick the app's target platform (Windows Machine, Mac Catalyst, Android emulator, ...) in the status bar before pressing F5.
@@ -93,6 +145,9 @@ Everything works the same on Windows and macOS. Other tasks (Terminal → Run Ta
 ### Running the API without containers
 
 ```bash
+# Start the local database and Keycloak before running the API directly:
+podman compose up -d postgres keycloak
+
 # Connection string: appsettings.Development.json has a local default. Override it with user secrets:
 dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=school_database;Username=...;Password=..." --project src/Server/MyHybridApp2.Api
 

@@ -3,8 +3,49 @@ using MyHybridApp2.Api.Infrastructure;
 using MyHybridApp2.Application;
 using MyHybridApp2.Infrastructure;
 using Scalar.AspNetCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var identity = builder.Configuration.GetSection("Identity");
+var authority = identity["Authority"];
+var metadataAddress = identity["MetadataAddress"];
+var validIssuers = identity.GetSection("ValidIssuers").Get<string[]>();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = authority;
+        if (!string.IsNullOrWhiteSpace(metadataAddress))
+        {
+            options.MetadataAddress = metadataAddress;
+        }
+
+        options.Audience = identity["Audience"];
+        options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            NameClaimType = "preferred_username",
+            RoleClaimType = "roles",
+            ValidIssuers = validIssuers
+        };
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("SchoolMember", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireClaim("school_id"));
+    options.AddPolicy("SchoolStaff", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireRole("teacher", "admin"));
+    options.AddPolicy("Teacher", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireRole("teacher"));
+});
 
 builder.Services
     .AddApplication()
@@ -26,11 +67,14 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 app.MapCalendarEventEndpoints();
 app.MapSectionRecordEndpoints();
 app.MapPostEndpoints();
+app.MapUserProfileEndpoints();
 
 app.Run();
 
