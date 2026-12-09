@@ -1,5 +1,8 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
+using MyHybridApp2.Application.TeacherProfiles;
 using MyHybridApp2.Application.UserProfiles;
+using MyHybridApp2.Contracts.TeacherProfiles;
 
 namespace MyHybridApp2.Api.Endpoints;
 
@@ -20,6 +23,39 @@ internal static class UserProfileEndpoints
         var currentUser = app.MapGroup("/api/me")
             .WithTags("Current user")
             .RequireAuthorization();
+
+        currentUser.MapGet("/teacher-profile", async Task<Results<
+            Ok<TeacherProfileResponse>,
+            NotFound,
+            UnauthorizedHttpResult>> (
+                ClaimsPrincipal user,
+                HttpResponse response,
+                ITeacherProfileService profiles,
+                CancellationToken cancellationToken) =>
+        {
+            var subject = user.FindFirstValue("sub");
+            if (string.IsNullOrWhiteSpace(subject))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            var profile = await profiles.GetAsync(subject, cancellationToken);
+            if (profile is null)
+            {
+                return TypedResults.NotFound();
+            }
+
+            response.Headers.CacheControl = "private, no-store";
+            return TypedResults.Ok(profile);
+        })
+            .WithName("GetCurrentTeacherProfile")
+            .WithSummary("Get the signed-in teacher's profile")
+            .WithDescription("Returns read-only teacher details associated with the authenticated Keycloak subject.")
+            .Produces<TeacherProfileResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .RequireAuthorization("Teacher");
 
         currentUser.MapGet("/avatar", async (
             ClaimsPrincipal user,

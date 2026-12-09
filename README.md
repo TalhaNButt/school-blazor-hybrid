@@ -87,9 +87,36 @@ On the first local startup, Keycloak imports `deploy/keycloak/realm-school-conne
 - Realm roles: `admin`, `teacher`, `student`
 - Access-token mappers for roles, API audience, and the `school_id` user attribute
 
-In the Keycloak admin console, create a user, set their `school_id` attribute (for example `oakridge-school`), and assign the appropriate realm role. `teacher` and `admin` users can manage calendar events and section records; only those roles can read the roster's attendance and diary data. The API derives the school from the validated token, not a query parameter. Posts and calendar data are not currently school-scoped in the data model.
+To give your existing Keycloak user the teacher role, open the Keycloak Admin Console (`http://localhost:5207` locally), choose the `school-connect` realm, then **Users** → select your user → **Role mapping** → **Assign role**. Filter to **Realm roles**, select `teacher`, and assign it. The role already exists in the imported realm, and its access-token mapper emits it as the API's `roles` claim. Sign out and back in so the next access token contains the updated role. The API teacher-profile endpoint additionally requires this role; the profile page is hidden from other roles.
 
-The signed-in sidebar reads the user's first and last name from Keycloak's `profile` claims (`given_name` and `family_name`). Profile photos are app-owned: the API stores them in the `user_profiles` table, keyed by the immutable Keycloak `sub` claim; it does not duplicate passwords or manage Keycloak accounts. Use **Change photo** in the sidebar to upload a PNG, JPEG, or WebP image up to 2 MB. The authenticated `GET` and `PUT /api/me/avatar` endpoints always resolve the profile from the caller's token, so clients cannot choose another user's profile. The `AddUserProfiles` EF migration is applied by the normal compose startup or can be applied with `dotnet ef database update`.
+Set the user's `school_id` attribute (for example `oakridge-school`) if they need school-scoped features. `teacher` and `admin` users can manage calendar events and section records; only those roles can read the roster's attendance and diary data. The API derives the school from the validated token, not a query parameter. Posts and calendar data are not currently school-scoped in the data model.
+
+The signed-in sidebar reads the user's first and last name from Keycloak's `profile` claims (`given_name` and `family_name`). Profile photos are app-owned: the API stores them in the `user_profiles` table, keyed by the immutable Keycloak `sub` claim; it does not duplicate passwords or manage Keycloak accounts. Use **Change photo** in the sidebar to upload a PNG, JPEG, or WebP image up to 2 MB. The authenticated `GET` and `PUT /api/me/avatar` endpoints always resolve the profile from the caller's token, so clients cannot choose another user's profile.
+
+Teacher details are stored separately in `teacher_profiles` and matched to the immutable Keycloak `sub`. The authenticated, read-only `GET /api/me/teacher-profile` endpoint requires the `teacher` realm role and returns only the caller's row; no profile-edit endpoint is exposed. To populate a teacher record, use the Keycloak user's ID (the `sub` claim) as `IdentitySubject` when inserting into `teacher_profiles`, for example:
+
+```sql
+INSERT INTO teacher_profiles
+    ("IdentitySubject", "FirstName", "MiddleName", "LastName", "Gender", "BloodGroup",
+     "DateOfBirth", "ContactNumber", "Email", "AcademicInstitute", "AcademicDegree", "Experience")
+VALUES
+    ('<KEYCLOAK_USER_ID>', 'First name', NULL, 'Last name', NULL, NULL,
+     NULL, NULL, NULL, NULL, NULL, NULL)
+ON CONFLICT ("IdentitySubject") DO UPDATE SET
+    "FirstName" = EXCLUDED."FirstName",
+    "MiddleName" = EXCLUDED."MiddleName",
+    "LastName" = EXCLUDED."LastName",
+    "Gender" = EXCLUDED."Gender",
+    "BloodGroup" = EXCLUDED."BloodGroup",
+    "DateOfBirth" = EXCLUDED."DateOfBirth",
+    "ContactNumber" = EXCLUDED."ContactNumber",
+    "Email" = EXCLUDED."Email",
+    "AcademicInstitute" = EXCLUDED."AcademicInstitute",
+    "AcademicDegree" = EXCLUDED."AcademicDegree",
+    "Experience" = EXCLUDED."Experience";
+```
+
+Apply the `AddTeacherProfiles` EF migration with the normal compose startup or `dotnet ef database update`.
 
 The Keycloak realm JSON and `start-dev` container settings are for local development only. Do not use the example admin/database passwords or HTTP configuration in production. Configure a public HTTPS Keycloak issuer and matching API `Identity` settings, and replace the release identity URL in `MauiProgram.cs`.
 
