@@ -120,7 +120,7 @@ Apply the `AddTeacherProfiles` EF migration with the normal compose startup or `
 
 The Keycloak realm JSON and `start-dev` container settings are for local development only. Do not use the example admin/database passwords or HTTP configuration in production. Configure a public HTTPS Keycloak issuer and matching API `Identity` settings, and replace the release identity URL in `MauiProgram.cs`.
 
-The development MAUI configuration uses `localhost:5207` on Apple platforms and `10.0.2.2:5207` on the Android emulator. For a physical device, configure a reachable HTTPS Keycloak hostname and add that exact issuer to the API's `Identity:ValidIssuers`. Windows sign-in is currently unavailable because MAUI `WebAuthenticator` does not support Windows; Android, iOS, and Mac Catalyst are the configured native targets.
+The development MAUI configuration uses `localhost:5207` on Apple platforms and `10.0.2.2:5207` on the Android emulator. For a physical device, configure a reachable HTTPS Keycloak hostname and add that exact issuer to the API's `Identity:ValidIssuers`. MAUI `WebAuthenticator` does not support Windows, so the Windows app signs in through the system browser with a loopback redirect (`http://127.0.0.1:7890/callback`, RFC 8252). Port 7890 must be free while signing in. If your `school-connect` realm was imported before this redirect URI was added, add `http://127.0.0.1:7890/callback` to **Clients → school-connect-mobile → Valid redirect URIs** and **Valid post logout redirect URIs** in the admin console, or re-import the realm.
 
 The API integration-test host uses a test-only authentication scheme. It does not change or bypass the production bearer-token configuration.
 

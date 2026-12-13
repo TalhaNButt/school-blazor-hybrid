@@ -79,6 +79,12 @@ public static class MauiProgram
 #else
 		var authority = new Uri("https://identity.example.com/realms/school-connect");
 #endif
-		return new KeycloakClientOptions(authority, "school-connect-mobile", "myhybridapp2://callback");
+#if WINDOWS
+		// WebAuthenticator does not support Windows; MauiOidcBrowser listens on this loopback address instead.
+		const string redirectUri = "http://127.0.0.1:7890/callback";
+#else
+		const string redirectUri = "myhybridapp2://callback";
+#endif
+		return new KeycloakClientOptions(authority, "school-connect-mobile", redirectUri);
 	}
 }

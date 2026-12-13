@@ -36,12 +36,13 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "redirectUris": [
-        "myhybridapp2://callback"
+        "myhybridapp2://callback",
+        "http://127.0.0.1:7890/callback"
       ],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "myhybridapp2://callback"
+        "post.logout.redirect.uris": "myhybridapp2://callback##http://127.0.0.1:7890/callback"
       },
       "protocolMappers": [
         {
