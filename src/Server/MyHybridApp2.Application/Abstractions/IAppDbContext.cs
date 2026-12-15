@@ -17,7 +17,9 @@ public interface IAppDbContext
     DbSet<PostComment> PostComments { get; }
     DbSet<School> Schools { get; }
     DbSet<Section> Sections { get; }
+    DbSet<Student> Students { get; }
     DbSet<TeacherProfile> TeacherProfiles { get; }
+    DbSet<ParentStudentAssignment> ParentStudentAssignments { get; }
     DbSet<UserSchoolAssignment> UserSchoolAssignments { get; }
     DbSet<UserSectionAssignment> UserSectionAssignments { get; }
     DbSet<UserProfile> UserProfiles { get; }

@@ -24,7 +24,7 @@ public sealed class BottomNavigationService(AuthenticationStateProvider authenti
         {
             items = items.Where(item => item.Id != "diary-view");
         }
-        else if (user.IsInRole("student"))
+        else if (user.IsInRole("student") || user.IsInRole("parent"))
         {
             items = items.Where(item => item.Id != "diary");
         }

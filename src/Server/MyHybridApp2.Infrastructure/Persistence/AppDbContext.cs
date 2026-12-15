@@ -18,7 +18,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<PostComment> PostComments => Set<PostComment>();
     public DbSet<School> Schools => Set<School>();
     public DbSet<Section> Sections => Set<Section>();
+    public DbSet<Student> Students => Set<Student>();
     public DbSet<TeacherProfile> TeacherProfiles => Set<TeacherProfile>();
+    public DbSet<ParentStudentAssignment> ParentStudentAssignments => Set<ParentStudentAssignment>();
     public DbSet<UserSchoolAssignment> UserSchoolAssignments => Set<UserSchoolAssignment>();
     public DbSet<UserSectionAssignment> UserSectionAssignments => Set<UserSectionAssignment>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();

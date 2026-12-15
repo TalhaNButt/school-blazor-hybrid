@@ -13,6 +13,9 @@
       },
       {
         "name": "student"
+      },
+      {
+        "name": "parent"
       }
     ]
   },

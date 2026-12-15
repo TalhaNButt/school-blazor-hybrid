@@ -11,7 +11,7 @@ internal static class SchoolSelectionEndpoints
     {
         var currentUser = app.MapGroup("/api/me")
             .WithTags("School selection")
-            .RequireAuthorization();
+            .RequireAuthorization("Teacher");
 
         currentUser.MapGet("/schools", async Task<Results<
             Ok<IReadOnlyList<SchoolSelectionResponse>>,

@@ -38,13 +38,14 @@ public sealed class SchoolSelectionEndpointsTests(ApiFactory factory) : IClassFi
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, sectionsResponse.StatusCode);
+        var sections = await sectionsResponse.Content.ReadFromJsonAsync<SchoolSectionsResponse>(
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(sections);
+        Assert.Equal(schoolCode, sections.SchoolId);
+        Assert.Equal("Assigned School", sections.SchoolName);
         Assert.Equal(
-            new SchoolSectionsResponse(
-                schoolCode,
-                "Assigned School",
-                [new SectionSelectionResponse(sectionCode, "Assigned Section", "https://example.test/section.png")]),
-            await sectionsResponse.Content.ReadFromJsonAsync<SchoolSectionsResponse>(
-                TestContext.Current.CancellationToken));
+            [new SectionSelectionResponse(sectionCode, "Assigned Section", "https://example.test/section.png")],
+            sections.Sections);
 
         var unassignedResponse = await client.GetAsync(
             $"/api/me/schools/{otherSchoolCode}/sections",

@@ -33,6 +33,8 @@ public static class DependencyInjection
             .AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<ISchoolSelectionStore, ApiSchoolSelectionStore>(client => client.BaseAddress = apiBaseAddress)
             .AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<IParentChildStore, ApiParentChildStore>(client => client.BaseAddress = apiBaseAddress)
+            .AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<IUserAvatarService, ApiUserAvatarService>(client => client.BaseAddress = apiBaseAddress)
             .AddHttpMessageHandler<BearerTokenHandler>();
         services.AddHttpClient<ITeacherProfileStore, ApiTeacherProfileStore>(client => client.BaseAddress = apiBaseAddress)

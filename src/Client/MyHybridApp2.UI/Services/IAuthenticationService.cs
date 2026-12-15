@@ -4,6 +4,6 @@ public interface IAuthenticationService
 {
     Task LoginAsync();
     Task LogoutAsync();
-    void NavigateToHome();
+    Task NavigateToHomeAsync();
     void NavigateToLogin();
 }

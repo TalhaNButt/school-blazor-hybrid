@@ -1,4 +1,5 @@
 @page "/school-selection"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "teacher")]
 @inject ISchoolSelectionStore SchoolSelectionStore
 
 <PageTitle>Select a School</PageTitle>

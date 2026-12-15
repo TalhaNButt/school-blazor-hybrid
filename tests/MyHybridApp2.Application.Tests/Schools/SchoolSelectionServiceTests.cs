@@ -59,15 +59,12 @@ public sealed class SchoolSelectionServiceTests
             "other",
             TestContext.Current.CancellationToken);
 
+        Assert.NotNull(result);
+        Assert.Equal("assigned", result.SchoolId);
+        Assert.Equal("Assigned School", result.SchoolName);
         Assert.Equal(
-            new SchoolSectionsResponse(
-                "assigned",
-                "Assigned School",
-                [new SectionSelectionResponse(
-                    "section-a",
-                    "Section A",
-                    "https://example.test/section-a.png")]),
-            result);
+            [new SectionSelectionResponse("section-a", "Section A", "https://example.test/section-a.png")],
+            result.Sections);
         Assert.Null(unassignedSchoolResult);
     }
 }

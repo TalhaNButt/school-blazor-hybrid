@@ -1,0 +1,81 @@
+@page "/children-selection"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "parent")]
+@inject IParentChildStore ParentChildStore
+
+<PageTitle>Choose a Child</PageTitle>
+
+<main class="child-selection">
+    <header class="child-selection__header">
+        <p class="child-selection__eyebrow">FAMILY PORTAL</p>
+        <h1>Choose a child</h1>
+        <p class="child-selection__intro">Select a child to continue to the school community.</p>
+    </header>
+
+    @if (_isLoading)
+    {
+        <p role="status">Loading your children...</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(_loadError))
+    {
+        <p class="child-selection__message" role="alert">@_loadError</p>
+        <button type="button" class="child-selection__retry" @onclick="LoadChildrenAsync">Retry</button>
+    }
+    else if (_children.Count == 0)
+    {
+        <p class="child-selection__message">No children are associated with your account yet.</p>
+    }
+    else
+    {
+        <section class="child-selection__grid" aria-label="Your children">
+            @foreach (var child in _children)
+            {
+                <a class="child-selection__card" href="/home" @key="child.Id">
+                    <span class="child-selection__avatar" aria-hidden="true">@GetInitials(child.Name)</span>
+                    <span class="child-selection__name">@child.Name</span>
+                    <span class="child-selection__arrow" aria-hidden="true">→</span>
+                </a>
+            }
+        </section>
+    }
+</main>
+
+@code {
+    private IReadOnlyList<MyHybridApp2.Contracts.Schools.ParentChildResponse> _children = [];
+    private bool _isLoading = true;
+    private string? _loadError;
+
+    protected override Task OnInitializedAsync() => LoadChildrenAsync();
+
+    private async Task LoadChildrenAsync()
+    {
+        _isLoading = true;
+        _loadError = null;
+        try
+        {
+            _children = await ParentChildStore.GetChildrenAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            _loadError = $"Your children could not be loaded. {exception.Message}";
+        }
+        catch (InvalidOperationException exception)
+        {
+            _loadError = $"Your children could not be loaded. {exception.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private static string GetInitials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length switch
+        {
+            0 => "?",
+            1 => words[0][..1].ToUpperInvariant(),
+            _ => $"{words[0][..1]}{words[^1][..1]}".ToUpperInvariant()
+        };
+    }
+}

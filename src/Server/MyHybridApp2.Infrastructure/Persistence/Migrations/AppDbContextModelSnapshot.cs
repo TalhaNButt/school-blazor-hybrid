@@ -238,6 +238,31 @@ namespace MyHybridApp2.Infrastructure.Persistence.Migrations
                     b.ToTable("post_comments", (string)null);
                 });
 
+            modelBuilder.Entity("MyHybridApp2.Domain.Schools.ParentStudentAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("IdentitySubject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("IdentitySubject", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("parent_student_assignments", (string)null);
+                });
+
             modelBuilder.Entity("MyHybridApp2.Domain.Schools.School", b =>
                 {
                     b.Property<Guid>("Id")
@@ -299,6 +324,34 @@ namespace MyHybridApp2.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("sections", (string)null);
+                });
+
+            modelBuilder.Entity("MyHybridApp2.Domain.Schools.Student", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("SectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("StudentNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SectionId", "StudentNumber")
+                        .IsUnique();
+
+                    b.ToTable("students", (string)null);
                 });
 
             modelBuilder.Entity("MyHybridApp2.Domain.Schools.UserSchoolAssignment", b =>
@@ -457,12 +510,30 @@ namespace MyHybridApp2.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MyHybridApp2.Domain.Schools.ParentStudentAssignment", b =>
+                {
+                    b.HasOne("MyHybridApp2.Domain.Schools.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MyHybridApp2.Domain.Schools.Section", b =>
                 {
                     b.HasOne("MyHybridApp2.Domain.Schools.School", null)
                         .WithMany()
                         .HasForeignKey("SchoolId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MyHybridApp2.Domain.Schools.Student", b =>
+                {
+                    b.HasOne("MyHybridApp2.Domain.Schools.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
