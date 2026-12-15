@@ -1,6 +1,6 @@
 @page "/section-selection"
 @using Microsoft.AspNetCore.Components
-@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider
+@inject ISchoolSelectionStore SchoolSelectionStore
 
 <PageTitle>Select a Section</PageTitle>
 
@@ -12,24 +12,33 @@
 
     <header class="section-selection__header">
         <p class="section-selection__eyebrow">
-            @(string.IsNullOrWhiteSpace(SchoolName) ? "SCHOOL COMMUNITY" : SchoolName)
+            @(string.IsNullOrWhiteSpace(_school?.SchoolName) ? "SCHOOL COMMUNITY" : _school.SchoolName)
         </p>
         <h1>Choose your section</h1>
         <p class="section-selection__intro">Select a section to continue to its feed.</p>
     </header>
 
-    @if (!_isAuthorizedSchool)
+    @if (_isLoading)
+    {
+        <p role="status">Loading your assigned sections...</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(_loadError))
+    {
+        <p class="section-selection__empty" role="alert">@_loadError</p>
+        <button type="button" @onclick="LoadSectionsAsync">Retry</button>
+    }
+    else if (!_isAuthorizedSchool)
     {
         <p class="section-selection__empty">Your account is not assigned to this school.</p>
     }
-    else if (_sections.Count == 0)
+    else if (_school!.Sections.Count == 0)
     {
-        <p class="section-selection__empty">No sections are available for this school yet.</p>
+        <p class="section-selection__empty">No sections are assigned to your account for this school.</p>
     }
     else
     {
         <section class="section-grid" aria-label="Available sections">
-            @foreach (var section in _sections)
+            @foreach (var section in _school!.Sections)
             {
                 <a class="section-card" href="@GetFeedRoute(section)" @key="section.Id">
                     <img class="section-card__image"
@@ -50,62 +59,47 @@
     [SupplyParameterFromQuery(Name = "schoolId")]
     public string? SchoolId { get; set; }
 
-    [SupplyParameterFromQuery(Name = "schoolName")]
-    public string? SchoolName { get; set; }
-
-    private static readonly Dictionary<string, Section[]> SectionsBySchool = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["greenwood-high"] =
-        [
-            new("grade-9-a", "Grade 9 · Section A",
-                "https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=900&q=80"),
-            new("grade-9-b", "Grade 9 · Section B",
-                "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=80"),
-            new("grade-10-a", "Grade 10 · Section A",
-                "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80")
-        ],
-        ["riverside-academy"] =
-        [
-            new("grade-7-a", "Grade 7 · Section A",
-                "https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=900&q=80"),
-            new("grade-7-b", "Grade 7 · Section B",
-                "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=80"),
-            new("grade-8-a", "Grade 8 · Section A",
-                "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80")
-        ],
-        ["oakridge-school"] =
-        [
-            new("grade-10-a", "Grade 10 · Section A",
-                "https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=900&q=80"),
-            new("grade-10-b", "Grade 10 · Section B",
-                "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=80"),
-            new("grade-11-a", "Grade 11 · Section A",
-                "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80")
-        ]
-    };
-
-    private IReadOnlyList<Section> _sections = Array.Empty<Section>();
+    private MyHybridApp2.Contracts.Schools.SchoolSectionsResponse? _school;
     private bool _isAuthorizedSchool;
+    private bool _isLoading;
+    private string? _loadError;
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => LoadSectionsAsync();
+
+    private async Task LoadSectionsAsync()
     {
-        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-        var authenticatedSchoolId = user.FindFirst("school_id")?.Value;
-        _isAuthorizedSchool =
-            !string.IsNullOrWhiteSpace(SchoolId) &&
-            string.Equals(authenticatedSchoolId, SchoolId, StringComparison.Ordinal);
-        _sections = _isAuthorizedSchool &&
-                    SchoolId is not null &&
-                    SectionsBySchool.TryGetValue(SchoolId, out var sections)
-            ? sections
-            : Array.Empty<Section>();
+        _school = null;
+        _isAuthorizedSchool = false;
+        _loadError = null;
+        if (string.IsNullOrWhiteSpace(SchoolId))
+        {
+            _isLoading = false;
+            return;
+        }
+
+        _isLoading = true;
+        try
+        {
+            _school = await SchoolSelectionStore.GetSectionsAsync(SchoolId);
+            _isAuthorizedSchool = _school is not null;
+        }
+        catch (HttpRequestException exception)
+        {
+            _loadError = $"Your assigned sections could not be loaded. {exception.Message}";
+        }
+        catch (InvalidOperationException exception)
+        {
+            _loadError = $"Your assigned sections could not be loaded. {exception.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
-    private string GetFeedRoute(Section section) =>
-        $"/home?schoolId={Uri.EscapeDataString(SchoolId ?? string.Empty)}" +
+    private string GetFeedRoute(MyHybridApp2.Contracts.Schools.SectionSelectionResponse section) =>
+        $"/home?schoolId={Uri.EscapeDataString(_school!.SchoolId)}" +
         $"&sectionId={Uri.EscapeDataString(section.Id)}" +
-        $"&schoolName={Uri.EscapeDataString(SchoolName ?? string.Empty)}" +
+        $"&schoolName={Uri.EscapeDataString(_school.SchoolName)}" +
         $"&sectionName={Uri.EscapeDataString(section.Name)}";
-
-    private sealed record Section(string Id, string Name, string ImageUrl);
 }

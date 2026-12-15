@@ -89,7 +89,27 @@ On the first local startup, Keycloak imports `deploy/keycloak/realm-school-conne
 
 To give your existing Keycloak user the teacher role, open the Keycloak Admin Console (`http://localhost:5207` locally), choose the `school-connect` realm, then **Users** → select your user → **Role mapping** → **Assign role**. Filter to **Realm roles**, select `teacher`, and assign it. The role already exists in the imported realm, and its access-token mapper emits it as the API's `roles` claim. Sign out and back in so the next access token contains the updated role. The API teacher-profile endpoint additionally requires this role; the profile page is hidden from other roles.
 
-Set the user's `school_id` attribute (for example `oakridge-school`) if they need school-scoped features. `teacher` and `admin` users can manage calendar events and section records; only those roles can read the roster's attendance and diary data. The API derives the school from the validated token, not a query parameter. Posts and calendar data are not currently school-scoped in the data model.
+School and section choices are loaded from PostgreSQL after sign-in. The `schools` and `sections` tables contain the catalog; `user_school_assignments` and `user_section_assignments` map that catalog to a user's immutable Keycloak `sub`. The authenticated `GET /api/me/schools` and `GET /api/me/schools/{schoolCode}/sections` endpoints return only the caller's assignments. The `AddSchoolAndUserAssignments` migration also imports the existing demo school/section catalog, but intentionally creates no user assignments.
+
+There is not yet an admin screen or API for managing these assignments. Until one is added, provision the school and section rows directly in the database, using the Keycloak user's `sub`, for example:
+
+```sql
+INSERT INTO user_school_assignments ("IdentitySubject", "SchoolId")
+SELECT '<KEYCLOAK_USER_SUB>', school."Id"
+FROM schools AS school
+WHERE school."Code" = 'oakridge-school'
+ON CONFLICT ("IdentitySubject", "SchoolId") DO NOTHING;
+
+INSERT INTO user_section_assignments ("IdentitySubject", "SectionId")
+SELECT '<KEYCLOAK_USER_SUB>', section."Id"
+FROM sections AS section
+JOIN schools AS school ON school."Id" = section."SchoolId"
+WHERE school."Code" = 'oakridge-school'
+  AND section."Code" = 'grade-10-a'
+ON CONFLICT ("IdentitySubject", "SectionId") DO NOTHING;
+```
+
+The existing attendance/diary API still scopes requests using the Keycloak `school_id` attribute, so keep that attribute configured for those features. Selection is now assignment-database-backed; allowing a user to work with multiple schools throughout attendance/diary workflows will require updating those APIs and their authorization scope as a separate change. `teacher` and `admin` users can manage calendar events and section records; only those roles can read the roster's attendance and diary data. Posts and calendar data are not currently school-scoped in the data model.
 
 The signed-in sidebar reads the user's first and last name from Keycloak's `profile` claims (`given_name` and `family_name`). Profile photos are app-owned: the API stores them in the `user_profiles` table, keyed by the immutable Keycloak `sub` claim; it does not duplicate passwords or manage Keycloak accounts. Use **Change photo** in the sidebar to upload a PNG, JPEG, or WebP image up to 2 MB. The authenticated `GET` and `PUT /api/me/avatar` endpoints always resolve the profile from the caller's token, so clients cannot choose another user's profile.
 

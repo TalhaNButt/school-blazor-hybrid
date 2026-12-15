@@ -73,6 +73,7 @@ app.UseAuthorization();
 app.MapHealthChecks("/health");
 app.MapCalendarEventEndpoints();
 app.MapSectionRecordEndpoints();
+app.MapSchoolSelectionEndpoints();
 app.MapPostEndpoints();
 app.MapUserProfileEndpoints();
 

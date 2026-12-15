@@ -1,5 +1,5 @@
 @page "/school-selection"
-@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider
+@inject ISchoolSelectionStore SchoolSelectionStore
 
 <PageTitle>Select a School</PageTitle>
 
@@ -10,7 +10,16 @@
         <p class="school-selection__intro">Select a school to continue to its community.</p>
     </header>
 
-    @if (_availableSchools.Length == 0)
+    @if (_isLoading)
+    {
+        <p role="status">Loading your assigned schools...</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(_loadError))
+    {
+        <p class="school-selection__empty" role="alert">@_loadError</p>
+        <button type="button" @onclick="LoadSchoolsAsync">Retry</button>
+    }
+    else if (_availableSchools.Count == 0)
     {
         <p class="school-selection__empty">Your account is not assigned to a school.</p>
     }
@@ -35,28 +44,34 @@
 </div>
 
 @code {
-    private readonly School[] _schools =
-    [
-        new("greenwood-high", "Greenwood High School",
-            "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=900&q=80"),
-        new("riverside-academy", "Riverside Academy",
-            "https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=900&q=80"),
-        new("oakridge-school", "Oakridge Public School",
-            "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=80")
-    ];
-    private School[] _availableSchools = [];
+    private IReadOnlyList<MyHybridApp2.Contracts.Schools.SchoolSelectionResponse> _availableSchools = [];
+    private bool _isLoading = true;
+    private string? _loadError;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => LoadSchoolsAsync();
+
+    private async Task LoadSchoolsAsync()
     {
-        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
-        var schoolId = user.FindFirst("school_id")?.Value;
-        _availableSchools = _schools
-            .Where(school => string.Equals(school.Id, schoolId, StringComparison.Ordinal))
-            .ToArray();
+        _isLoading = true;
+        _loadError = null;
+        try
+        {
+            _availableSchools = await SchoolSelectionStore.GetSchoolsAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            _loadError = $"Your assigned schools could not be loaded. {exception.Message}";
+        }
+        catch (InvalidOperationException exception)
+        {
+            _loadError = $"Your assigned schools could not be loaded. {exception.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
-    private static string GetSectionRoute(School school) =>
-        $"/section-selection?schoolId={Uri.EscapeDataString(school.Id)}&schoolName={Uri.EscapeDataString(school.Name)}";
-
-    private sealed record School(string Id, string Name, string ImageUrl);
+    private static string GetSectionRoute(MyHybridApp2.Contracts.Schools.SchoolSelectionResponse school) =>
+        $"/section-selection?schoolId={Uri.EscapeDataString(school.Id)}";
 }

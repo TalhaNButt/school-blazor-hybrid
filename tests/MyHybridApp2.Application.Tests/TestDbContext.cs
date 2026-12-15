@@ -3,6 +3,7 @@ using MyHybridApp2.Application.Abstractions;
 using MyHybridApp2.Domain.Calendar;
 using MyHybridApp2.Domain.ClassRecords;
 using MyHybridApp2.Domain.Posts;
+using MyHybridApp2.Domain.Schools;
 using MyHybridApp2.Domain.TeacherProfiles;
 using MyHybridApp2.Domain.UserProfiles;
 
@@ -18,7 +19,11 @@ internal sealed class TestDbContext(DbContextOptions<TestDbContext> options) : D
     public DbSet<StudentDiaryEntry> StudentDiaryEntries => Set<StudentDiaryEntry>();
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<PostComment> PostComments => Set<PostComment>();
+    public DbSet<School> Schools => Set<School>();
+    public DbSet<Section> Sections => Set<Section>();
     public DbSet<TeacherProfile> TeacherProfiles => Set<TeacherProfile>();
+    public DbSet<UserSchoolAssignment> UserSchoolAssignments => Set<UserSchoolAssignment>();
+    public DbSet<UserSectionAssignment> UserSectionAssignments => Set<UserSectionAssignment>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
 
     public static TestDbContext Create() =>
