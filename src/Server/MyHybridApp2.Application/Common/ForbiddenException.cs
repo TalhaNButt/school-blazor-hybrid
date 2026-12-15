@@ -1,0 +1,3 @@
+namespace MyHybridApp2.Application.Common;
+
+public sealed class ForbiddenException(string message) : Exception(message);

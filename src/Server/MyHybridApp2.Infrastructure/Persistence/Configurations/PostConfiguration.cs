@@ -12,6 +12,8 @@ internal sealed class PostConfiguration : IEntityTypeConfiguration<Post>
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).HasDefaultValueSql("gen_random_uuid()");
         builder.Property(e => e.AuthorName).HasMaxLength(Post.AuthorNameMaxLength).IsRequired();
+        builder.Property(e => e.AuthorAvatar).HasColumnType("bytea");
+        builder.Property(e => e.AuthorAvatarContentType).HasMaxLength(30);
         builder.Property(e => e.ContentText).HasMaxLength(Post.ContentTextMaxLength);
         builder.HasIndex(e => e.CreatedAt);
     }

@@ -82,7 +82,8 @@ public sealed class ApiCalendarEventStore(HttpClient httpClient) : ICalendarEven
         Description = response.Description,
         StartsAt = response.StartsAt.ToLocalTime(),
         EndsAt = response.EndsAt.ToLocalTime(),
-        ReminderMinutesBefore = response.ReminderMinutesBefore
+        ReminderMinutesBefore = response.ReminderMinutesBefore,
+        CanEdit = response.CanEdit
     };
 
     private static async Task<T> ReadResponseAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken) =>

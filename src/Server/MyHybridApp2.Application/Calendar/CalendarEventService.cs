@@ -9,11 +9,18 @@ namespace MyHybridApp2.Application.Calendar;
 
 public interface ICalendarEventService
 {
-    Task<IReadOnlyList<CalendarEventResponse>> GetAllAsync(CancellationToken cancellationToken);
-    Task<CalendarEventResponse> GetByIdAsync(Guid id, CancellationToken cancellationToken);
-    Task<CalendarEventResponse> CreateAsync(CreateCalendarEventRequest request, CancellationToken cancellationToken);
-    Task<CalendarEventResponse> UpdateAsync(Guid id, UpdateCalendarEventRequest request, CancellationToken cancellationToken);
-    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CalendarEventResponse>> GetAllAsync(string currentUserSubject, CancellationToken cancellationToken);
+    Task<CalendarEventResponse> GetByIdAsync(Guid id, string currentUserSubject, CancellationToken cancellationToken);
+    Task<CalendarEventResponse> CreateAsync(
+        CreateCalendarEventRequest request,
+        string createdBySubject,
+        CancellationToken cancellationToken);
+    Task<CalendarEventResponse> UpdateAsync(
+        Guid id,
+        UpdateCalendarEventRequest request,
+        string currentUserSubject,
+        CancellationToken cancellationToken);
+    Task DeleteAsync(Guid id, string currentUserSubject, CancellationToken cancellationToken);
 }
 
 public sealed class CalendarEventService(
@@ -21,28 +28,34 @@ public sealed class CalendarEventService(
     IValidator<CreateCalendarEventRequest> createValidator,
     IValidator<UpdateCalendarEventRequest> updateValidator) : ICalendarEventService
 {
-    public async Task<IReadOnlyList<CalendarEventResponse>> GetAllAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CalendarEventResponse>> GetAllAsync(
+        string currentUserSubject,
+        CancellationToken cancellationToken)
     {
         var calendarEvents = await db.CalendarEvents
             .AsNoTracking()
             .OrderBy(calendarEvent => calendarEvent.StartsAt)
             .ToListAsync(cancellationToken);
 
-        return calendarEvents.Select(ToResponse).ToList();
+        return calendarEvents.Select(calendarEvent => ToResponse(calendarEvent, currentUserSubject)).ToList();
     }
 
-    public async Task<CalendarEventResponse> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<CalendarEventResponse> GetByIdAsync(
+        Guid id,
+        string currentUserSubject,
+        CancellationToken cancellationToken)
     {
         var calendarEvent = await db.CalendarEvents
             .AsNoTracking()
             .FirstOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(CalendarEvent), id);
 
-        return ToResponse(calendarEvent);
+        return ToResponse(calendarEvent, currentUserSubject);
     }
 
     public async Task<CalendarEventResponse> CreateAsync(
         CreateCalendarEventRequest request,
+        string createdBySubject,
         CancellationToken cancellationToken)
     {
         await createValidator.ValidateAndThrowAsync(request, cancellationToken);
@@ -54,17 +67,19 @@ public sealed class CalendarEventService(
             request.Description,
             request.StartsAt.ToUniversalTime(),
             request.EndsAt.ToUniversalTime(),
-            request.ReminderMinutesBefore);
+            request.ReminderMinutesBefore,
+            createdBySubject);
 
         db.CalendarEvents.Add(calendarEvent);
         await db.SaveChangesAsync(cancellationToken);
 
-        return ToResponse(calendarEvent);
+        return ToResponse(calendarEvent, createdBySubject);
     }
 
     public async Task<CalendarEventResponse> UpdateAsync(
         Guid id,
         UpdateCalendarEventRequest request,
+        string currentUserSubject,
         CancellationToken cancellationToken)
     {
         await updateValidator.ValidateAndThrowAsync(request, cancellationToken);
@@ -73,6 +88,7 @@ public sealed class CalendarEventService(
             .FirstOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(CalendarEvent), id);
 
+        EnsureOwner(calendarEvent, currentUserSubject);
         calendarEvent.Update(
             request.Title,
             request.Category,
@@ -83,20 +99,29 @@ public sealed class CalendarEventService(
             request.ReminderMinutesBefore);
 
         await db.SaveChangesAsync(cancellationToken);
-        return ToResponse(calendarEvent);
+        return ToResponse(calendarEvent, currentUserSubject);
     }
 
-    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
+    public async Task DeleteAsync(Guid id, string currentUserSubject, CancellationToken cancellationToken)
     {
         var calendarEvent = await db.CalendarEvents
             .FirstOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(CalendarEvent), id);
 
+        EnsureOwner(calendarEvent, currentUserSubject);
         db.CalendarEvents.Remove(calendarEvent);
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    private static CalendarEventResponse ToResponse(CalendarEvent calendarEvent) => new(
+    private static void EnsureOwner(CalendarEvent calendarEvent, string currentUserSubject)
+    {
+        if (!string.Equals(calendarEvent.CreatedBySubject, currentUserSubject, StringComparison.Ordinal))
+        {
+            throw new ForbiddenException("Only the user who created this event may modify it.");
+        }
+    }
+
+    private static CalendarEventResponse ToResponse(CalendarEvent calendarEvent, string currentUserSubject) => new(
         calendarEvent.Id,
         calendarEvent.Title,
         calendarEvent.Category,
@@ -104,7 +129,8 @@ public sealed class CalendarEventService(
         calendarEvent.Description,
         calendarEvent.StartsAt,
         calendarEvent.EndsAt,
-        calendarEvent.ReminderMinutesBefore);
+        calendarEvent.ReminderMinutesBefore,
+        string.Equals(calendarEvent.CreatedBySubject, currentUserSubject, StringComparison.Ordinal));
 }
 
 public sealed class CreateCalendarEventRequestValidator : AbstractValidator<CreateCalendarEventRequest>

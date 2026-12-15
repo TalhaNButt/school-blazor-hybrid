@@ -3,6 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using MyHybridApp2.Application.Calendar;
 using MyHybridApp2.Application.ClassRecords;
 using MyHybridApp2.Application.Posts;
+using MyHybridApp2.Application.Schools;
+using MyHybridApp2.Application.TeacherProfiles;
+using MyHybridApp2.Application.UserProfiles;
 
 namespace MyHybridApp2.Application;
 
@@ -22,6 +25,10 @@ public static class DependencyInjection
         services.AddScoped<GetPostCommentById>();
         services.AddScoped<CreatePostComment>();
         services.AddScoped<InteractWithPost>();
+        services.AddScoped<ITeacherProfileService, TeacherProfileService>();
+        services.AddScoped<IUserProfileService, UserProfileService>();
+        services.AddScoped<ISchoolSelectionService, SchoolSelectionService>();
+        services.AddScoped<IParentChildService, ParentChildService>();
 
         return services;
     }

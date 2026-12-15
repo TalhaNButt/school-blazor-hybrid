@@ -9,7 +9,8 @@ public sealed record CalendarEventResponse(
     string Description,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
-    int ReminderMinutesBefore);
+    int ReminderMinutesBefore,
+    bool CanEdit);
 
 /// <summary>Payload for creating a calendar event.</summary>
 public sealed record CreateCalendarEventRequest(

@@ -1,19 +1,29 @@
 @page "/teacher-profile"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inject ITeacherProfileStore TeacherProfileStore
+@inject IUserAvatarService AvatarService
+@inject ILogger<Profile> Logger
 
 <PageTitle>Teacher Profile</PageTitle>
 
 <section class="profile-page">
     <header class="profile-page__header">
         <p class="profile-page__eyebrow">ACCOUNT</p>
-        <h1><span aria-hidden="true">👤</span> Teacher Profile</h1>
+        <h1><span aria-hidden="true">👤</span> Profile</h1>
         <p class="profile-page__intro">View your personal information.</p>
     </header>
 
     <div class="profile-avatar-container">
-        <img class="profile-avatar"
-             src="https://ui-avatars.com/api/?name=Teacher+Profile&background=e8f0fb&color=315b91&size=192"
-             alt="Teacher profile image"
-             draggable="false" />
+        @if (!string.IsNullOrWhiteSpace(_avatarDataUri))
+        {
+            <img class="profile-avatar" src="@_avatarDataUri" alt="Teacher profile image" draggable="false" />
+        }
+        else
+        {
+            <div class="profile-avatar profile-avatar--initials" role="img" aria-label="Teacher profile image">
+                @ProfileInitials
+            </div>
+        }
     </div>
 
     <details class="profile-section" open>
@@ -26,38 +36,50 @@
         </summary>
         <div class="profile-section__content">
             <p class="profile-section__description">Your personal details are read-only.</p>
+            @if (_isLoading)
+            {
+                <p role="status">Loading your teacher profile...</p>
+            }
+            else if (_loadError is not null)
+            {
+                <p role="alert">@_loadError</p>
+            }
+            else if (_profile is null)
+            {
+                <p role="status">No teacher profile is currently on file.</p>
+            }
             <div class="profile-fields">
                 <div class="profile-field">
                     <label for="profile-first-name">First name</label>
-                    <input id="profile-first-name" class="form-control" type="text" placeholder="Not available" readonly />
+                    <input id="profile-first-name" class="form-control" type="text" value="@(_profile?.FirstName ?? string.Empty)" placeholder="Not available" readonly />
                 </div>
                 <div class="profile-field">
                     <label for="profile-middle-name">Middle name</label>
-                    <input id="profile-middle-name" class="form-control" type="text" placeholder="Not available" readonly />
+                    <input id="profile-middle-name" class="form-control" type="text" value="@(_profile?.MiddleName ?? string.Empty)" placeholder="Not available" readonly />
                 </div>
                 <div class="profile-field">
                     <label for="profile-last-name">Last name</label>
-                    <input id="profile-last-name" class="form-control" type="text" placeholder="Not available" readonly />
+                    <input id="profile-last-name" class="form-control" type="text" value="@(_profile?.LastName ?? string.Empty)" placeholder="Not available" readonly />
                 </div>
                 <div class="profile-field">
                     <label for="profile-gender">Gender</label>
-                    <input id="profile-gender" class="form-control" type="text" placeholder="Not available" readonly />
+                    <input id="profile-gender" class="form-control" type="text" value="@(_profile?.Gender ?? string.Empty)" placeholder="Not available" readonly />
                 </div>
                 <div class="profile-field">
                     <label for="profile-blood-group">Blood group</label>
-                    <input id="profile-blood-group" class="form-control" type="text" placeholder="Not available" readonly />
+                    <input id="profile-blood-group" class="form-control" type="text" value="@(_profile?.BloodGroup ?? string.Empty)" placeholder="Not available" readonly />
                 </div>
                 <div class="profile-field">
                     <label for="profile-date-of-birth">Date of birth</label>
-                    <input id="profile-date-of-birth" class="form-control" type="text" placeholder="Not available" readonly />
+                    <input id="profile-date-of-birth" class="form-control" type="text" value="@FormatDateOfBirth()" placeholder="Not available" readonly />
                 </div>
                 <div class="profile-field">
                     <label for="profile-contact-number">Contact number</label>
-                    <input id="profile-contact-number" class="form-control" type="tel" placeholder="Not available" readonly />
+                    <input id="profile-contact-number" class="form-control" type="tel" value="@(_profile?.ContactNumber ?? string.Empty)" placeholder="Not available" readonly />
                 </div>
                 <div class="profile-field">
                     <label for="profile-email">Email address</label>
-                    <input id="profile-email" class="form-control" type="email" placeholder="Not available" readonly />
+                    <input id="profile-email" class="form-control" type="email" value="@(_profile?.Email ?? string.Empty)" placeholder="Not available" readonly />
                 </div>
             </div>
         </div>
@@ -76,17 +98,73 @@
             <div class="profile-fields">
                 <div class="profile-field">
                     <label for="profile-academic-institute">Academic institute</label>
-                    <input id="profile-academic-institute" class="form-control" type="text" placeholder="Not available" readonly />
+                    <input id="profile-academic-institute" class="form-control" type="text" value="@(_profile?.AcademicInstitute ?? string.Empty)" placeholder="Not available" readonly />
                 </div>
                 <div class="profile-field">
                     <label for="profile-academic-degree">Academic degree</label>
-                    <input id="profile-academic-degree" class="form-control" type="text" placeholder="Not available" readonly />
+                    <input id="profile-academic-degree" class="form-control" type="text" value="@(_profile?.AcademicDegree ?? string.Empty)" placeholder="Not available" readonly />
                 </div>
                 <div class="profile-field">
                     <label for="profile-experience">Experience</label>
-                    <input id="profile-experience" class="form-control" type="text" placeholder="Not available" readonly />
+                    <input id="profile-experience" class="form-control" type="text" value="@(_profile?.Experience ?? string.Empty)" placeholder="Not available" readonly />
                 </div>
             </div>
         </div>
     </details>
 </section>
+
+@code {
+    private TeacherProfileResponse? _profile;
+    private string? _avatarDataUri;
+    private string? _loadError;
+    private bool _isLoading = true;
+
+    private string ProfileInitials
+    {
+        get
+        {
+            var initials = string.Concat(new[] { _profile?.FirstName, _profile?.LastName }
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => char.ToUpperInvariant(name![0])));
+            return initials.Length == 0 ? "TP" : initials;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _profile = await TeacherProfileStore.GetCurrentAsync();
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            Logger.LogWarning(exception, "The signed-in user does not have access to the teacher profile.");
+            _loadError = "Your account is signed in but does not have the teacher role. Ask your school administrator to assign it, then sign out and back in.";
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Could not load the current teacher profile.");
+            _loadError = "Your teacher profile could not be loaded. Please try again later.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+
+        try
+        {
+            _avatarDataUri = await AvatarService.GetCurrentAvatarDataUriAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogWarning(exception, "Could not load the current teacher profile image.");
+        }
+        catch (InvalidOperationException exception)
+        {
+            Logger.LogError(exception, "The current teacher profile image response was invalid.");
+        }
+    }
+
+    private string FormatDateOfBirth() =>
+        _profile?.DateOfBirth?.ToString("MMMM d, yyyy") ?? string.Empty;
+}
