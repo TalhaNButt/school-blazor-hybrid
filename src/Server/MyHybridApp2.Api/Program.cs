@@ -45,6 +45,9 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("Teacher", policy => policy
         .RequireAuthenticatedUser()
         .RequireRole("teacher"));
+    options.AddPolicy("Parent", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireRole("parent"));
 });
 
 builder.Services
@@ -73,6 +76,8 @@ app.UseAuthorization();
 app.MapHealthChecks("/health");
 app.MapCalendarEventEndpoints();
 app.MapSectionRecordEndpoints();
+app.MapSchoolSelectionEndpoints();
+app.MapParentChildEndpoints();
 app.MapPostEndpoints();
 app.MapUserProfileEndpoints();
 

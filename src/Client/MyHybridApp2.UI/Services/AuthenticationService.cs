@@ -45,7 +45,17 @@ public sealed class AuthenticationService(
         }
     }
 
-    public void NavigateToHome() => navigationManager.NavigateTo("/school-selection");
+    public async Task NavigateToHomeAsync()
+    {
+        var user = (await GetAuthenticationStateAsync()).User;
+        var route = user.IsInRole("teacher")
+            ? "/school-selection"
+            : user.IsInRole("parent")
+                ? "/children-selection"
+                : "/home";
+
+        navigationManager.NavigateTo(route);
+    }
 
     public void NavigateToLogin() => navigationManager.NavigateTo("/login");
 

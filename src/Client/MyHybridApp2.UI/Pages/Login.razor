@@ -46,7 +46,7 @@
         try
         {
             await AuthService.LoginAsync();
-            AuthService.NavigateToHome();
+            await AuthService.NavigateToHomeAsync();
         }
         catch (TaskCanceledException)
         {

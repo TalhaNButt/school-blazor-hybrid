@@ -1,0 +1,33 @@
+using MyHybridApp2.Domain.Common;
+
+namespace MyHybridApp2.Domain.Schools;
+
+public sealed class Student : Entity
+{
+    public const int NameMaxLength = 200;
+    public const int StudentNumberMaxLength = 100;
+
+    private Student() { }
+
+    public Guid SectionId { get; private set; }
+    public string Name { get; private set; } = string.Empty;
+    public string StudentNumber { get; private set; } = string.Empty;
+
+    public static Student Create(Guid sectionId, string name, string studentNumber)
+    {
+        if (sectionId == Guid.Empty)
+        {
+            throw new ArgumentException("A section is required.", nameof(sectionId));
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(studentNumber);
+
+        return new Student
+        {
+            SectionId = sectionId,
+            Name = name,
+            StudentNumber = studentNumber
+        };
+    }
+}
