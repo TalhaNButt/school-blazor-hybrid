@@ -1,10 +1,12 @@
+using Microsoft.AspNetCore.Components.Authorization;
 using MyHybridApp2.UI.Models;
 
 namespace MyHybridApp2.UI.Services;
 
-public sealed class BottomNavigationService : IBottomNavigationService
+public sealed class BottomNavigationService(AuthenticationStateProvider authenticationStateProvider)
+    : IBottomNavigationService
 {
-    private static readonly IReadOnlyList<BottomNavigationItem> Items =
+    private static readonly IReadOnlyList<BottomNavigationItem> _items =
     [
         new() { Id = "feed", Label = "Feed", Icon = "🏠", Route = "/home", SortOrder = 1 },
         new() { Id = "announcements", Label = "Announcements", Icon = "📣", Route = "/announcements", SortOrder = 2 },
@@ -13,6 +15,20 @@ public sealed class BottomNavigationService : IBottomNavigationService
         new() { Id = "diary-view", Label = "Diary View", Icon = "👪", Route = "/diary-view", SortOrder = 5 }
     ];
 
-    public Task<IReadOnlyList<BottomNavigationItem>> GetItemsAsync() =>
-        Task.FromResult<IReadOnlyList<BottomNavigationItem>>(Items.OrderBy(item => item.SortOrder).ToArray());
+    public async Task<IReadOnlyList<BottomNavigationItem>> GetItemsAsync()
+    {
+        var user = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var items = _items.AsEnumerable();
+
+        if (user.IsInRole("teacher"))
+        {
+            items = items.Where(item => item.Id != "diary-view");
+        }
+        else if (user.IsInRole("student"))
+        {
+            items = items.Where(item => item.Id != "diary");
+        }
+
+        return [.. items.OrderBy(item => item.SortOrder)];
+    }
 }
