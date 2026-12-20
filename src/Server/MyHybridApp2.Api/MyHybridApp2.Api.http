@@ -4,6 +4,13 @@ GET {{HostAddress}}/health
 
 ###
 
+### Get the signed-in teacher profile (requires a teacher-role access token)
+GET {{HostAddress}}/api/me/teacher-profile
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+###
+
 GET {{HostAddress}}/api/posts
 Accept: application/json
 

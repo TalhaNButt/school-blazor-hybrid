@@ -48,6 +48,14 @@
     object-fit: cover;
 }
 
+.profile-avatar--initials {
+    display: grid;
+    place-items: center;
+    color: #315b91;
+    font-size: 2rem;
+    font-weight: 700;
+}
+
 .profile-section {
     overflow: hidden;
     border: 1px solid #e1e8f0;

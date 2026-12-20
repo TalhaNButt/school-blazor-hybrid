@@ -8,27 +8,25 @@ namespace MyHybridApp2.UI.Services;
 public sealed class ApiSectionRecordStore(HttpClient httpClient) : ISectionRecordStore
 {
     public Task<SectionRecordsResponse> GetAsync(
-        string schoolId,
         string sectionId,
         DateOnly recordDate,
         CancellationToken cancellationToken = default) =>
         ExecuteAsync(async () =>
         {
-            var path = $"{GetRecordsPath(sectionId)}?date={recordDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}&schoolId={Uri.EscapeDataString(schoolId)}";
+            var path = $"{GetRecordsPath(sectionId)}?date={recordDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
             using var response = await httpClient.GetAsync(path, cancellationToken);
             response.EnsureSuccessStatusCode();
             return await ReadResponseAsync<SectionRecordsResponse>(response, cancellationToken);
         }, "Section records could not be loaded.");
 
     public Task SaveAttendanceAsync(
-        string schoolId,
         string sectionId,
         SaveSectionAttendanceRequest request,
         CancellationToken cancellationToken = default) =>
         ExecuteAsync(async () =>
         {
             using var response = await httpClient.PutAsJsonAsync(
-                $"{GetRecordsPath(sectionId)}/attendance?schoolId={Uri.EscapeDataString(schoolId)}",
+                $"{GetRecordsPath(sectionId)}/attendance",
                 request,
                 cancellationToken);
             response.EnsureSuccessStatusCode();
@@ -37,14 +35,13 @@ public sealed class ApiSectionRecordStore(HttpClient httpClient) : ISectionRecor
         }, "Attendance could not be saved.");
 
     public Task SaveDiaryAsync(
-        string schoolId,
         string sectionId,
         SaveSectionDiaryRequest request,
         CancellationToken cancellationToken = default) =>
         ExecuteAsync(async () =>
         {
             using var response = await httpClient.PutAsJsonAsync(
-                $"{GetRecordsPath(sectionId)}/diary?schoolId={Uri.EscapeDataString(schoolId)}",
+                $"{GetRecordsPath(sectionId)}/diary",
                 request,
                 cancellationToken);
             response.EnsureSuccessStatusCode();

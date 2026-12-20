@@ -15,6 +15,8 @@ internal sealed class CalendarEventConfiguration : IEntityTypeConfiguration<Cale
         builder.Property(calendarEvent => calendarEvent.Category).HasMaxLength(CalendarEvent.CategoryMaxLength).IsRequired();
         builder.Property(calendarEvent => calendarEvent.Location).HasMaxLength(CalendarEvent.LocationMaxLength).IsRequired();
         builder.Property(calendarEvent => calendarEvent.Description).HasMaxLength(CalendarEvent.DescriptionMaxLength).IsRequired();
+        builder.Property(calendarEvent => calendarEvent.CreatedBySubject)
+            .HasMaxLength(CalendarEvent.CreatorSubjectMaxLength);
         builder.Property(calendarEvent => calendarEvent.StartsAt).IsRequired();
         builder.Property(calendarEvent => calendarEvent.EndsAt).IsRequired();
         builder.Property(calendarEvent => calendarEvent.ReminderMinutesBefore).IsRequired();

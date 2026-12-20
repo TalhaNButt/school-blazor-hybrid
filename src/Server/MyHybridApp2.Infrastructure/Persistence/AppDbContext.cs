@@ -3,6 +3,9 @@ using MyHybridApp2.Application.Abstractions;
 using MyHybridApp2.Domain.Calendar;
 using MyHybridApp2.Domain.ClassRecords;
 using MyHybridApp2.Domain.Posts;
+using MyHybridApp2.Domain.Schools;
+using MyHybridApp2.Domain.TeacherProfiles;
+using MyHybridApp2.Domain.UserProfiles;
 
 namespace MyHybridApp2.Infrastructure.Persistence;
 
@@ -13,6 +16,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<StudentDiaryEntry> StudentDiaryEntries => Set<StudentDiaryEntry>();
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<PostComment> PostComments => Set<PostComment>();
+    public DbSet<School> Schools => Set<School>();
+    public DbSet<Section> Sections => Set<Section>();
+    public DbSet<Student> Students => Set<Student>();
+    public DbSet<TeacherProfile> TeacherProfiles => Set<TeacherProfile>();
+    public DbSet<ParentStudentAssignment> ParentStudentAssignments => Set<ParentStudentAssignment>();
+    public DbSet<UserSchoolAssignment> UserSchoolAssignments => Set<UserSchoolAssignment>();
+    public DbSet<UserSectionAssignment> UserSectionAssignments => Set<UserSectionAssignment>();
+    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
