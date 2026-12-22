@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MyHybridApp2.Application.Abstractions;
 using MyHybridApp2.Infrastructure.Persistence;
+using MyHybridApp2.Infrastructure.Storage;
 
 namespace MyHybridApp2.Infrastructure;
 
@@ -20,6 +21,14 @@ public static class DependencyInjection
 
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
+        return services;
+    }
+
+    public static IServiceCollection AddLocalChildAvatarStorage(
+        this IServiceCollection services,
+        string directoryPath)
+    {
+        services.AddSingleton<IChildAvatarStorage>(_ => new LocalChildAvatarStorage(directoryPath));
         return services;
     }
 }

@@ -56,4 +56,37 @@ public sealed class ParentChildServiceTests
             ],
             result);
     }
+
+    [Fact]
+    public async Task GetChildProfileAsync_ReturnsProfileOnlyForAnAssignedChild()
+    {
+        await using var db = TestDbContext.Create();
+        var school = School.Create("school", "School", "https://example.test/school.png");
+        var section = Section.Create(school.Id, "section", "Section", "https://example.test/section.png");
+        var firstChild = Student.Create(section.Id, "Alex Student", "S-001");
+        var secondChild = Student.Create(section.Id, "Sam Student", "S-002");
+        db.Schools.Add(school);
+        db.Sections.Add(section);
+        db.Students.AddRange(firstChild, secondChild);
+        db.ParentStudentAssignments.AddRange(
+            ParentStudentAssignment.Create("parent-1", firstChild.Id),
+            ParentStudentAssignment.Create("parent-2", secondChild.Id));
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var service = new ParentChildService(db);
+        var result = await service.GetChildProfileAsync(
+            "parent-1",
+            firstChild.Id,
+            TestContext.Current.CancellationToken);
+        var unassignedChild = await service.GetChildProfileAsync(
+            "parent-1",
+            secondChild.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            new ParentChildProfileResponse(firstChild.Id, "Alex Student", "S-001", "School", "Section"),
+            result);
+        Assert.Null(unassignedChild);
+    }
+
 }

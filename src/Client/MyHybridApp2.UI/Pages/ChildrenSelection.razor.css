@@ -69,15 +69,11 @@
 }
 
 .child-selection__avatar {
-    display: grid;
     width: 4.5rem;
     height: 4.5rem;
-    place-items: center;
     border-radius: 50%;
     background: #e8eaff;
-    color: #4553c7;
-    font-size: 1.25rem;
-    font-weight: 700;
+    object-fit: cover;
 }
 
 .child-selection__name {

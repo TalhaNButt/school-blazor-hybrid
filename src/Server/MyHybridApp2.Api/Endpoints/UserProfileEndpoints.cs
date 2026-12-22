@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
+using MyHybridApp2.Api.Infrastructure;
 using MyHybridApp2.Application.TeacherProfiles;
 using MyHybridApp2.Application.UserProfiles;
 using MyHybridApp2.Contracts.TeacherProfiles;
@@ -8,16 +9,6 @@ namespace MyHybridApp2.Api.Endpoints;
 
 internal static class UserProfileEndpoints
 {
-    private const int MaxAvatarSizeBytes = 2 * 1024 * 1024;
-    private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-    private static readonly byte[] JpegSignature = [0xFF, 0xD8, 0xFF];
-    private static readonly HashSet<string> SupportedContentTypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "image/png",
-        "image/jpeg",
-        "image/webp"
-    };
-
     public static IEndpointRouteBuilder MapUserProfileEndpoints(this IEndpointRouteBuilder app)
     {
         var currentUser = app.MapGroup("/api/me")
@@ -95,7 +86,7 @@ internal static class UserProfileEndpoints
             }
 
             var contentType = request.ContentType?.Split(';', 2)[0].Trim().ToLowerInvariant();
-            if (contentType is null || !SupportedContentTypes.Contains(contentType))
+            if (!AvatarImageValidator.IsSupportedContentType(contentType))
             {
                 return Results.Problem(
                     statusCode: StatusCodes.Status400BadRequest,
@@ -103,18 +94,18 @@ internal static class UserProfileEndpoints
                     detail: "Use a PNG, JPEG, or WebP image.");
             }
 
-            if (request.ContentLength > MaxAvatarSizeBytes)
+            if (request.ContentLength > AvatarImageValidator.MaxSizeBytes)
             {
                 return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
             }
 
-            var image = await ReadLimitedAsync(request.Body, cancellationToken);
+            var image = await AvatarImageValidator.ReadLimitedAsync(request.Body, cancellationToken);
             if (image is null)
             {
                 return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
             }
 
-            if (image.Length == 0 || !MatchesImageSignature(image, contentType))
+            if (image.Length == 0 || !AvatarImageValidator.MatchesImageSignature(image, contentType!))
             {
                 return Results.Problem(
                     statusCode: StatusCodes.Status400BadRequest,
@@ -122,7 +113,7 @@ internal static class UserProfileEndpoints
                     detail: "The image contents do not match the declared PNG, JPEG, or WebP type.");
             }
 
-            await profiles.SaveAvatarAsync(subject, image, contentType, cancellationToken);
+            await profiles.SaveAvatarAsync(subject, image, contentType!, cancellationToken);
             return Results.NoContent();
         })
             .WithName("UpdateCurrentUserAvatar")
@@ -133,33 +124,4 @@ internal static class UserProfileEndpoints
 
         return app;
     }
-
-    private static async Task<byte[]?> ReadLimitedAsync(Stream stream, CancellationToken cancellationToken)
-    {
-        using var buffer = new MemoryStream();
-        var chunk = new byte[81920];
-        int bytesRead;
-        while ((bytesRead = await stream.ReadAsync(chunk, cancellationToken)) > 0)
-        {
-            if (buffer.Length + bytesRead > MaxAvatarSizeBytes)
-            {
-                return null;
-            }
-
-            await buffer.WriteAsync(chunk.AsMemory(0, bytesRead), cancellationToken);
-        }
-
-        return buffer.ToArray();
-    }
-
-    private static bool MatchesImageSignature(byte[] image, string contentType) =>
-        contentType.ToLowerInvariant() switch
-        {
-            "image/png" => image.AsSpan().StartsWith(PngSignature),
-            "image/jpeg" => image.AsSpan().StartsWith(JpegSignature),
-            "image/webp" => image.Length >= 12
-                && image.AsSpan(0, 4).SequenceEqual("RIFF"u8)
-                && image.AsSpan(8, 4).SequenceEqual("WEBP"u8),
-            _ => false
-        };
 }

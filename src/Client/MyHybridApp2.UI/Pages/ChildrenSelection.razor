@@ -30,7 +30,10 @@
             @foreach (var child in _children)
             {
                 <a class="child-selection__card" href="/home" @key="child.Id">
-                    <span class="child-selection__avatar" aria-hidden="true">@GetInitials(child.Name)</span>
+                    <img class="child-selection__avatar"
+                         src="@GetDummyAvatarUrl(child.Id)"
+                         alt=""
+                         aria-hidden="true" />
                     <span class="child-selection__name">@child.Name</span>
                     <span class="child-selection__arrow" aria-hidden="true">→</span>
                 </a>
@@ -68,14 +71,6 @@
         }
     }
 
-    private static string GetInitials(string name)
-    {
-        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return words.Length switch
-        {
-            0 => "?",
-            1 => words[0][..1].ToUpperInvariant(),
-            _ => $"{words[0][..1]}{words[^1][..1]}".ToUpperInvariant()
-        };
-    }
+    private static string GetDummyAvatarUrl(Guid childId) =>
+        $"https://randomuser.me/api/portraits/lego/{childId.ToByteArray()[0] % 10}.jpg";
 }

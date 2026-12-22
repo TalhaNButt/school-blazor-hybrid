@@ -15,6 +15,8 @@ internal sealed class StudentConfiguration : IEntityTypeConfiguration<Student>
         builder.Property(student => student.StudentNumber)
             .HasMaxLength(Student.StudentNumberMaxLength)
             .IsRequired();
+        builder.Property(student => student.AvatarStorageKey)
+            .HasMaxLength(Student.AvatarStorageKeyMaxLength);
         builder.HasOne<Section>()
             .WithMany()
             .HasForeignKey(student => student.SectionId)

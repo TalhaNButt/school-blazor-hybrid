@@ -1,5 +1,8 @@
 @page "/children-profile"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "parent")]
 @using System.IO
+@using MyHybridApp2.Contracts.Schools
+@inject IParentChildStore ParentChildStore
 
 <PageTitle>Children Profile</PageTitle>
 
@@ -7,28 +10,71 @@
     <header class="profile-page__header">
         <p class="profile-page__eyebrow">ACCOUNT</p>
         <h1><span aria-hidden="true">🧒</span> Profile</h1>
-        <p class="profile-page__intro">Viewing demo profile for @SelectedChild.Name.</p>
+        @if (SelectedChild is { } selectedChild)
+        {
+            <p class="profile-page__intro">Viewing profile for @selectedChild.Name.</p>
+        }
+        else
+        {
+            <p class="profile-page__intro">Select an associated child to view their profile.</p>
+        }
     </header>
 
+    @if (_isLoading)
+    {
+        <p role="status">Loading your children...</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(_loadError))
+    {
+        <p role="alert">@_loadError</p>
+        <button type="button" @onclick="LoadChildrenAsync">Retry</button>
+    }
+    else if (SelectedChild is null)
+    {
+        <p>No children are associated with your account yet.</p>
+    }
+    else
+    {
     <div class="children-profile-selector">
         <label for="child-profile-selector">Select a child</label>
         <select id="child-profile-selector"
                 class="form-select"
                 @bind="_selectedChildId"
                 @bind:after="HandleChildChanged">
-            @foreach (var child in Children)
+            @foreach (var child in _children)
             {
                 <option value="@child.Id">@child.Name</option>
             }
         </select>
-        <small>Sample profiles are shown for demonstration.</small>
+        <small>Select a child to load their saved profile.</small>
     </div>
 
+    @if (_isProfileLoading)
+    {
+        <p role="status">Loading @SelectedChildName's profile...</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(_profileLoadError))
+    {
+        <p role="alert">@_profileLoadError</p>
+        <button type="button" @onclick="LoadSelectedChildProfileAsync">Retry</button>
+    }
+    else if (_childProfile is { } profile)
+    {
     <div class="profile-avatar-container">
-        <img class="profile-avatar"
-             src="@GetContactAvatar(SelectedChild.Name)"
-             alt="@($"{SelectedChild.Name} profile image")"
-             draggable="false" />
+        @if (!string.IsNullOrWhiteSpace(_avatarDataUri))
+        {
+            <img class="profile-avatar"
+                 src="@_avatarDataUri"
+                 alt="@($"{profile.Name} profile image")"
+                 draggable="false" />
+        }
+        else
+        {
+            <img class="profile-avatar"
+                 src="@GetDummyAvatarUrl(profile.Id)"
+                 alt="@($"{profile.Name} profile image (temporary placeholder)")"
+                 draggable="false" />
+        }
     </div>
 
     <section class="children-profile-group" aria-labelledby="children-basic-information-heading">
@@ -48,32 +94,12 @@
                 <p class="profile-section__description">Personal details are read-only.</p>
                 <div class="profile-fields">
                     <div class="profile-field">
-                        <label for="child-first-name">First name</label>
-                        <input id="child-first-name" class="form-control" type="text" value="@SelectedChild.FirstName" readonly />
+                        <label for="child-name">Full name</label>
+                        <input id="child-name" class="form-control" type="text" value="@profile.Name" readonly />
                     </div>
                     <div class="profile-field">
-                        <label for="child-middle-name">Middle name</label>
-                        <input id="child-middle-name" class="form-control" type="text" value="@SelectedChild.MiddleName" readonly />
-                    </div>
-                    <div class="profile-field">
-                        <label for="child-last-name">Last name</label>
-                        <input id="child-last-name" class="form-control" type="text" value="@SelectedChild.LastName" readonly />
-                    </div>
-                    <div class="profile-field">
-                        <label for="child-gender">Gender</label>
-                        <input id="child-gender" class="form-control" type="text" value="@SelectedChild.Gender" readonly />
-                    </div>
-                    <div class="profile-field">
-                        <label for="child-blood-group">Blood group</label>
-                        <input id="child-blood-group" class="form-control" type="text" value="@SelectedChild.BloodGroup" readonly />
-                    </div>
-                    <div class="profile-field">
-                        <label for="child-date-of-birth">Date of birth</label>
-                        <input id="child-date-of-birth" class="form-control" type="text" value="@SelectedChild.DateOfBirth.ToString("dd MMM yyyy")" readonly />
-                    </div>
-                    <div class="profile-field">
-                        <label for="child-email">Email address</label>
-                        <input id="child-email" class="form-control" type="email" value="@SelectedChild.EmailAddress" readonly />
+                        <label for="child-student-number">Student number</label>
+                        <input id="child-student-number" class="form-control" type="text" value="@profile.StudentNumber" readonly />
                     </div>
                 </div>
             </div>
@@ -88,15 +114,15 @@
                 <span class="profile-section__chevron" aria-hidden="true"></span>
             </summary>
             <div class="profile-section__content">
-                <p class="profile-section__description">Education details and experience are read-only.</p>
+                <p class="profile-section__description">Education details are read-only.</p>
                 <div class="profile-fields">
                     <div class="profile-field">
-                        <label for="child-academic-institute">Academic institute</label>
-                        <input id="child-academic-institute" class="form-control" type="text" value="@SelectedChild.AcademicInstitute" readonly />
+                        <label for="child-academic-institute">School</label>
+                        <input id="child-academic-institute" class="form-control" type="text" value="@profile.SchoolName" readonly />
                     </div>
                     <div class="profile-field">
-                        <label for="child-academic-degree">Class/Section</label>
-                        <input id="child-academic-degree" class="form-control" type="text" value="@SelectedChild.ClassSection" readonly />
+                        <label for="child-academic-degree">Class / section</label>
+                        <input id="child-academic-degree" class="form-control" type="text" value="@profile.SectionName" readonly />
                     </div>
                 </div>
             </div>
@@ -255,7 +281,7 @@
                 <p class="profile-section__description">School card status and document are sample information for demonstration.</p>
                 <div class="school-card-information">
                     <div class="school-card-information__status">
-                        @if (SelectedChild.SchoolCardIssueDate is not null)
+                        @if (SampleSchoolCardIssueDate is not null)
                         {
                             <span class="school-card-status school-card-status--issued" aria-hidden="true">✓</span>
                             <strong>Issued</strong>
@@ -266,7 +292,7 @@
                             <strong>Not issued</strong>
                         }
                     </div>
-                    @if (SelectedChild.SchoolCardIssueDate is { } issueDate)
+                    @if (SampleSchoolCardIssueDate is { } issueDate)
                     {
                         <p class="school-card-information__date">
                             Issue date:
@@ -333,7 +359,7 @@
                         <strong>@PaymentsToDate.Count</strong>
                     </div>
                 </div>
-                <p class="fee-payment-note">Sample payment history for @SelectedChild.Name. Actual payment records are not connected yet.</p>
+                <p class="fee-payment-note">Sample payment history for @SelectedChildName. Actual payment records are not connected yet.</p>
                 @if (PaymentsToDate.Count > 0)
                 {
                     <ol class="fee-payment-list" aria-label="Fee payment history">
@@ -362,6 +388,9 @@
             </div>
         </details>
     </section>
+    }
+    }
+
 </section>
 
 @if (_activePreview is { } preview)
@@ -404,45 +433,13 @@
     private const string SampleImageUrl = "https://picsum.photos/seed/vaccination-record/1200/900";
     private const string SampleSchoolCardUrl = "images/sample-school-card.svg";
     private static readonly DateOnly GradeYearStart = new(2026, 8, 17);
-    private static readonly ChildProfile[] Children =
+    private static readonly DateOnly? SampleSchoolCardIssueDate = new(2026, 8, 17);
+    private static readonly FeePayment[] SamplePayments =
     [
-        new(
-            "child-mia",
-            "Mia Carter",
-            "Mia",
-            "Rose",
-            "Carter",
-            "Female",
-            "A+",
-            new DateOnly(2017, 4, 12),
-            "mia.carter@example.test",
-            "Maple Grove School",
-            "Grade 4 - A",
-            new DateOnly(2026, 8, 17),
-            [
-                new(new DateOnly(2026, 8, 17), "Grade-year admission fee", "2026-001", 25000m),
-                new(new DateOnly(2026, 9, 5), "September tuition fee", "2026-002", 18500m),
-                new(new DateOnly(2026, 10, 5), "October tuition fee", "2026-003", 18500m),
-                new(new DateOnly(2026, 11, 5), "November tuition fee", "2026-004", 18500m)
-            ]),
-        new(
-            "child-noah",
-            "Noah Carter",
-            "Noah",
-            "James",
-            "Carter",
-            "Male",
-            "O+",
-            new DateOnly(2019, 9, 3),
-            "noah.carter@example.test",
-            "Maple Grove School",
-            "Grade 2 - B",
-            null,
-            [
-                new(new DateOnly(2026, 8, 20), "Grade-year admission fee", "2026-005", 22000m),
-                new(new DateOnly(2026, 9, 7), "September tuition fee", "2026-006", 16000m),
-                new(new DateOnly(2026, 10, 7), "October tuition fee", "2026-007", 16000m)
-            ])
+        new(new DateOnly(2026, 8, 17), "Grade-year admission fee", "2026-001", 25000m),
+        new(new DateOnly(2026, 9, 5), "September tuition fee", "2026-002", 18500m),
+        new(new DateOnly(2026, 10, 5), "October tuition fee", "2026-003", 18500m),
+        new(new DateOnly(2026, 11, 5), "November tuition fee", "2026-004", 18500m)
     ];
     private static readonly Contact[] Parents =
     [
@@ -463,14 +460,25 @@
     private DocumentPreview? _activePreview;
     private string? _vaccinationUploadError;
     private string? _schoolCardUploadError;
-    private string _selectedChildId = Children[0].Id;
+    private string? _avatarDataUri;
+    private IReadOnlyList<ParentChildResponse> _children = [];
+    private Guid? _selectedChildId;
+    private ParentChildProfileResponse? _childProfile;
+    private bool _isLoading = true;
+    private bool _isProfileLoading;
+    private string? _loadError;
+    private string? _profileLoadError;
+    private int _profileRequestVersion;
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
-    private ChildProfile SelectedChild => Children.First(child => child.Id == _selectedChildId);
+    private ParentChildResponse? SelectedChild =>
+        _children.FirstOrDefault(child => child.Id == _selectedChildId);
+
+    private string SelectedChildName => SelectedChild?.Name ?? string.Empty;
 
     private IReadOnlyList<FeePayment> PaymentsToDate =>
-        SelectedChild.Payments
+        SamplePayments
             .Where(payment => payment.PaidOn >= GradeYearStart && payment.PaidOn <= Today)
             .OrderByDescending(payment => payment.PaidOn)
             .ToArray();
@@ -480,12 +488,110 @@
     private static string GetContactAvatar(string name) =>
         $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(name)}&background=e8f0fb&color=315b91&size=96";
 
-    private void HandleChildChanged()
+    private static string GetDummyAvatarUrl(Guid childId) =>
+        $"https://randomuser.me/api/portraits/lego/{childId.ToByteArray()[0] % 10}.jpg";
+
+    protected override Task OnInitializedAsync() => LoadChildrenAsync();
+
+    private async Task LoadChildrenAsync()
+    {
+        _profileRequestVersion++;
+        _isLoading = true;
+        _loadError = null;
+        _childProfile = null;
+        _avatarDataUri = null;
+        _profileLoadError = null;
+        _isProfileLoading = false;
+        _selectedChildId = null;
+        try
+        {
+            _children = await ParentChildStore.GetChildrenAsync();
+            _selectedChildId = _children.FirstOrDefault()?.Id;
+        }
+        catch (HttpRequestException exception)
+        {
+            _loadError = $"Your children could not be loaded. {exception.Message}";
+        }
+        catch (InvalidOperationException exception)
+        {
+            _loadError = $"Your children could not be loaded. {exception.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+
+        if (_selectedChildId is not null)
+        {
+            await LoadSelectedChildProfileAsync();
+        }
+    }
+
+    private async Task HandleChildChanged()
     {
         _vaccinationPreview = new DocumentPreview(SampleImageUrl, "Sample vaccination record", false);
         _schoolCardPreview = new DocumentPreview(SampleSchoolCardUrl, "Sample school card", false);
         _vaccinationUploadError = null;
         _schoolCardUploadError = null;
+        await LoadSelectedChildProfileAsync();
+    }
+
+    private async Task LoadSelectedChildProfileAsync()
+    {
+        var requestVersion = ++_profileRequestVersion;
+        _childProfile = null;
+        _avatarDataUri = null;
+        _profileLoadError = null;
+        if (_selectedChildId is not Guid childId)
+        {
+            _isProfileLoading = false;
+            return;
+        }
+
+        _isProfileLoading = true;
+        try
+        {
+            var profile = await ParentChildStore.GetChildProfileAsync(childId);
+            if (requestVersion != _profileRequestVersion)
+            {
+                return;
+            }
+
+            if (profile is null)
+            {
+                _profileLoadError = "This child profile could not be found. Refresh the page and try again.";
+                return;
+            }
+
+            _avatarDataUri = await ParentChildStore.GetChildAvatarDataUriAsync(childId);
+            if (requestVersion != _profileRequestVersion)
+            {
+                return;
+            }
+
+            _childProfile = profile;
+        }
+        catch (HttpRequestException exception)
+        {
+            if (requestVersion == _profileRequestVersion)
+            {
+                _profileLoadError = $"The child profile could not be loaded. {exception.Message}";
+            }
+        }
+        catch (InvalidOperationException exception)
+        {
+            if (requestVersion == _profileRequestVersion)
+            {
+                _profileLoadError = $"The child profile could not be loaded. {exception.Message}";
+            }
+        }
+        finally
+        {
+            if (requestVersion == _profileRequestVersion)
+            {
+                _isProfileLoading = false;
+            }
+        }
     }
 
     private async Task HandleDocumentSelected(InputFileChangeEventArgs args, bool isSchoolCard)
@@ -571,21 +677,6 @@
     }
 
     private sealed record DocumentPreview(string Url, string Name, bool IsPdf);
-
-    private sealed record ChildProfile(
-        string Id,
-        string Name,
-        string FirstName,
-        string MiddleName,
-        string LastName,
-        string Gender,
-        string BloodGroup,
-        DateOnly DateOfBirth,
-        string EmailAddress,
-        string AcademicInstitute,
-        string ClassSection,
-        DateOnly? SchoolCardIssueDate,
-        FeePayment[] Payments);
 
     private sealed record FeePayment(DateOnly PaidOn, string Description, string ReceiptNumber, decimal Amount);
 
