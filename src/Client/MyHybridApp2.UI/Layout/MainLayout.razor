@@ -3,7 +3,7 @@
 @inject ILogger<MainLayout> Logger
 @inject NavigationManager NavigationManager
 
-<div class="page @(IsHomeFeed ? "page--feed" : string.Empty)">
+<div class="page @(IsHomeFeed ? "page--feed" : IsBottomNavigationPage ? "page--bottom-nav" : string.Empty)">
     <AuthorizeView>
         <Authorized>
         <div class="sidebar">
@@ -25,6 +25,10 @@
             NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Split('?', '#')[0].Trim('/'),
             "home",
             StringComparison.OrdinalIgnoreCase);
+
+    private bool IsBottomNavigationPage =>
+        NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Split('?', '#')[0].Trim('/') is
+            "announcements" or "calendar" or "diary";
 
     private async Task HandleLogout()
     {

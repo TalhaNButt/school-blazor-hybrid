@@ -2,4 +2,216 @@
 
 <PageTitle>Announcements</PageTitle>
 
-<PlaceholderNavigationPage Title="Announcements" />
+<main class="announcements-page">
+    <div class="announcements-content">
+        <header class="announcements-header">
+            <div>
+                <p class="announcements-eyebrow">YOUR SCHOOL, AT A GLANCE</p>
+                <h1>Announcements</h1>
+                <p class="announcements-subtitle">Important updates from your school team.</p>
+            </div>
+            <span class="announcements-preview-badge">
+                <span aria-hidden="true"></span>
+                Preview
+            </span>
+        </header>
+
+        <section class="announcements-summary" aria-label="Announcement summary">
+            <span class="announcements-summary__icon" aria-hidden="true">📣</span>
+            <div>
+                <strong>@UnreadCount unread update@(UnreadCount == 1 ? string.Empty : "s")</strong>
+                <p>New notices from teachers, school leaders, and staff appear here.</p>
+            </div>
+            @if (UnreadCount > 0)
+            {
+                <button type="button" class="announcements-mark-all" @onclick="MarkAllAsRead">
+                    Mark all read
+                </button>
+            }
+        </section>
+
+        <div class="announcements-toolbar">
+            <div class="announcements-filters" role="group" aria-label="Filter announcements">
+                <button type="button"
+                        aria-pressed="@(!_showUnreadOnly)"
+                        class="@(!_showUnreadOnly ? "announcements-filter announcements-filter--active" : "announcements-filter")"
+                        @onclick="() => _showUnreadOnly = false">
+                    All <span>@_announcements.Count</span>
+                </button>
+                <button type="button"
+                        aria-pressed="@_showUnreadOnly"
+                        class="@(_showUnreadOnly ? "announcements-filter announcements-filter--active" : "announcements-filter")"
+                        @onclick="() => _showUnreadOnly = true">
+                    Unread <span>@UnreadCount</span>
+                </button>
+            </div>
+            <span class="announcements-demo-note">Sample updates</span>
+        </div>
+
+        <section class="announcements-list" aria-label="School announcements">
+            @if (!VisibleAnnouncements.Any())
+            {
+                <div class="announcements-empty">
+                    <span aria-hidden="true">✨</span>
+                    <h2>You're all caught up</h2>
+                    <p>There are no unread announcements right now.</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var announcement in VisibleAnnouncements)
+                {
+                    <article @key="announcement.Id"
+                             class="announcement-card @(announcement.IsRead ? string.Empty : "announcement-card--unread")">
+                        <div class="announcement-avatar announcement-avatar--@announcement.Accent"
+                             aria-hidden="true">@announcement.Initials</div>
+                        <div class="announcement-body">
+                            <div class="announcement-meta">
+                                <span class="announcement-author">@announcement.Author</span>
+                                <span class="announcement-role">@announcement.Role</span>
+                                <span class="announcement-time">@GetTimeLabel(announcement.PublishedAt)</span>
+                            </div>
+                            <div class="announcement-title-row">
+                                <h2>@announcement.Title</h2>
+                                @if (!announcement.IsRead)
+                                {
+                                    <span class="announcement-unread-dot" aria-label="Unread"></span>
+                                }
+                            </div>
+                            <p class="announcement-message">@announcement.Message</p>
+                            <div class="announcement-footer">
+                                <span class="announcement-category announcement-category--@announcement.Accent">
+                                    @announcement.Category
+                                </span>
+                                @if (!announcement.IsRead)
+                                {
+                                    <button type="button"
+                                            class="announcement-read-button"
+                                            @onclick="() => MarkAsRead(announcement.Id)">
+                                        Mark as read
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            }
+        </section>
+    </div>
+
+    <BottomNavigation />
+</main>
+
+@code {
+    private readonly List<AnnouncementItem> _announcements =
+    [
+        new(
+            "schedule-change",
+            "Maya Chen",
+            "Principal",
+            "MC",
+            "Early dismissal tomorrow",
+            "School will dismiss at 1:00 PM tomorrow due to scheduled staff training. Please arrange pickup accordingly.",
+            "Important",
+            DateTimeOffset.Now.AddMinutes(-12),
+            "plum",
+            false),
+        new(
+            "science-fair",
+            "Daniel Rivera",
+            "Grade 5 Teacher",
+            "DR",
+            "Science fair projects are due Friday",
+            "A quick reminder to bring your completed project to class by Friday morning. We can't wait to see what everyone creates!",
+            "Classroom",
+            DateTimeOffset.Now.AddHours(-2),
+            "blue",
+            false),
+        new(
+            "sports-day",
+            "Aisha Patel",
+            "School Admin",
+            "AP",
+            "Sports day is next Wednesday",
+            "Families are welcome to join us on the field from 9:30 AM. Students should wear their house colors and bring a water bottle.",
+            "Events",
+            DateTimeOffset.Now.AddHours(-5),
+            "green",
+            true),
+        new(
+            "library-hours",
+            "Morgan Lee",
+            "School Management",
+            "ML",
+            "Library hours this week",
+            "The library will close at 3:30 PM on Thursday. Regular opening hours resume Friday.",
+            "General",
+            DateTimeOffset.Now.AddDays(-1).AddHours(-1),
+            "amber",
+            true)
+    ];
+
+    private bool _showUnreadOnly;
+    private int UnreadCount => _announcements.Count(item => !item.IsRead);
+    private IEnumerable<AnnouncementItem> VisibleAnnouncements =>
+        _showUnreadOnly ? _announcements.Where(item => !item.IsRead) : _announcements;
+
+    private void MarkAsRead(string id)
+    {
+        var announcement = _announcements.Single(item => item.Id == id);
+        announcement.IsRead = true;
+    }
+
+    private void MarkAllAsRead()
+    {
+        foreach (var announcement in _announcements)
+        {
+            announcement.IsRead = true;
+        }
+    }
+
+    private static string GetTimeLabel(DateTimeOffset publishedAt)
+    {
+        var elapsed = DateTimeOffset.Now - publishedAt;
+        if (elapsed.TotalMinutes < 1)
+        {
+            return "Just now";
+        }
+
+        if (elapsed.TotalHours < 1)
+        {
+            return $"{(int)elapsed.TotalMinutes} min ago";
+        }
+
+        if (publishedAt.Date == DateTimeOffset.Now.Date)
+        {
+            return $"{(int)elapsed.TotalHours} hr ago";
+        }
+
+        return "Yesterday";
+    }
+
+    private sealed class AnnouncementItem(
+        string id,
+        string author,
+        string role,
+        string initials,
+        string title,
+        string message,
+        string category,
+        DateTimeOffset publishedAt,
+        string accent,
+        bool isRead)
+    {
+        public string Id { get; } = id;
+        public string Author { get; } = author;
+        public string Role { get; } = role;
+        public string Initials { get; } = initials;
+        public string Title { get; } = title;
+        public string Message { get; } = message;
+        public string Category { get; } = category;
+        public DateTimeOffset PublishedAt { get; } = publishedAt;
+        public string Accent { get; } = accent;
+        public bool IsRead { get; set; } = isRead;
+    }
+}

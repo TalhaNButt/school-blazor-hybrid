@@ -1060,6 +1060,29 @@ h1:focus {
 }
 
 @media (max-width: 640px) {
+    .page--bottom-nav {
+        height: calc(100vh - env(safe-area-inset-top, 0px));
+        height: calc(100dvh - env(safe-area-inset-top, 0px));
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .page--bottom-nav > main {
+        display: flex;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .page--bottom-nav > main > article.content {
+        display: flex;
+        min-height: 0;
+        flex-direction: column;
+        overflow: hidden;
+        box-sizing: border-box;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
     .page--feed {
         height: calc(100vh - env(safe-area-inset-top, 0px));
         height: calc(100dvh - env(safe-area-inset-top, 0px));
@@ -1122,6 +1145,13 @@ h1:focus {
     padding: clamp(1rem, 3vw, 2rem);
     background: #f7f9fc;
     color: var(--calendar-ink);
+}
+
+.calendar-scroll-content {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
 }
 
 .calendar-header,
@@ -1883,6 +1913,37 @@ h1:focus {
 
 .diary-page__content {
     flex: 1;
+}
+
+@media (max-width: 640px) {
+    .announcements-page,
+    .calendar-page,
+    .diary-page {
+        height: 100%;
+        min-height: 0;
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .announcements-content,
+    .calendar-scroll-content,
+    .diary-page__content {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .calendar-scroll-content {
+        box-sizing: border-box;
+        padding: 0.85rem;
+    }
+
+    .diary-page__content {
+        padding: 1rem 0.85rem;
+    }
 }
 
 .diary-header {
