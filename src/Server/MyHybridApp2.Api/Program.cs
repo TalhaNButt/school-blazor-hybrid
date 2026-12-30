@@ -84,6 +84,7 @@ app.MapCalendarEventEndpoints();
 app.MapSectionRecordEndpoints();
 app.MapSchoolSelectionEndpoints();
 app.MapParentChildEndpoints();
+app.MapParentProfileEndpoints();
 app.MapPostEndpoints();
 app.MapUserProfileEndpoints();
 

@@ -14,6 +14,11 @@ public sealed class Student : Entity
     public string Name { get; private set; } = string.Empty;
     public string StudentNumber { get; private set; } = string.Empty;
     public string? AvatarStorageKey { get; private set; }
+    public ICollection<StudentContact> Contacts { get; } = new List<StudentContact>();
+    public StudentHealthProfile? HealthProfile { get; private set; }
+    public ICollection<StudentImmunization> Immunizations { get; } = new List<StudentImmunization>();
+    public StudentSchoolCard? SchoolCard { get; private set; }
+    public ICollection<StudentPayment> Payments { get; } = new List<StudentPayment>();
 
     public static Student Create(Guid sectionId, string name, string studentNumber)
     {

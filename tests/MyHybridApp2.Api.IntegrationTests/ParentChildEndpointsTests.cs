@@ -21,6 +21,8 @@ public sealed class ParentChildEndpointsTests(ApiFactory factory) : IClassFixtur
         using var parentClient = factory.CreateClient();
         parentClient.DefaultRequestHeaders.Add("X-Test-Subject", parentSubject);
         parentClient.DefaultRequestHeaders.Add("X-Test-Role", "parent");
+        parentClient.DefaultRequestHeaders.Add("X-Test-Given-Name", "Keycloak");
+        parentClient.DefaultRequestHeaders.Add("X-Test-Family-Name", "Parent");
 
         var response = await parentClient.GetAsync(
             "/api/me/children",
@@ -46,6 +48,56 @@ public sealed class ParentChildEndpointsTests(ApiFactory factory) : IClassFixtur
         var parentSubject = $"parent-{Guid.NewGuid():N}";
         var otherParentSubject = $"parent-{Guid.NewGuid():N}";
         var (firstChildId, secondChildId) = await AddChildrenAsync(parentSubject, otherParentSubject);
+        var administeredOn = new DateOnly(2026, 9, 12);
+        var issuedOn = new DateOnly(2026, 8, 20);
+        var paidOn = new DateOnly(2026, 9, 1);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.StudentContacts.AddRange(
+                StudentContact.Create(firstChildId, StudentContactType.Guardian, "Alex Guardian", "Aunt", "+1 555-0111"),
+                StudentContact.Create(firstChildId, StudentContactType.Guardian, "Sam Guardian", "Aunt", "+1 555-0112"),
+                StudentContact.Create(firstChildId, StudentContactType.Emergency, "Pat Emergency", "Uncle", "+1 555-0113"));
+            db.ParentProfiles.Add(ParentProfile.Create(
+                parentSubject,
+                "Alex Parent",
+                "+1 555-0101",
+                "alex.parent@example.test"));
+            db.StudentHealthProfiles.Add(StudentHealthProfile.Create(
+                firstChildId,
+                "O+",
+                "Peanuts",
+                "Asthma",
+                "Inhaler",
+                "Dr. Example",
+                "+1 555-0120",
+                "Carry inhaler"));
+            db.StudentImmunizations.Add(StudentImmunization.Create(
+                firstChildId,
+                "Tetanus",
+                administeredOn,
+                "Dose 2",
+                "Family Clinic",
+                "Record checked"));
+            db.StudentSchoolCards.Add(StudentSchoolCard.Create(
+                firstChildId,
+                true,
+                "CARD-100",
+                issuedOn,
+                new DateOnly(2027, 8, 20),
+                "school-cards/card-100.pdf"));
+            db.StudentPayments.Add(StudentPayment.Create(
+                firstChildId,
+                paidOn,
+                "September tuition fee",
+                "R-100",
+                18500m,
+                "PKR",
+                "2026-2027",
+                StudentPaymentStatus.Paid));
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
 
         using var parentClient = factory.CreateClient();
         parentClient.DefaultRequestHeaders.Add("X-Test-Subject", parentSubject);
@@ -64,6 +116,27 @@ public sealed class ParentChildEndpointsTests(ApiFactory factory) : IClassFixtur
         Assert.StartsWith("student-", profile.StudentNumber);
         Assert.Equal("Family School", profile.SchoolName);
         Assert.Equal("Grade 4 Section A", profile.SectionName);
+        Assert.Contains(profile.Contacts, contact => contact.Type == "Emergency");
+        Assert.Contains(profile.Contacts, contact => contact.Type == "Guardian");
+        Assert.DoesNotContain(profile.Contacts, contact => contact.Type == "Parent");
+        var parent = Assert.Single(profile.Parents);
+        Assert.Equal("Keycloak Parent", parent.Name);
+        Assert.Equal("+1 555-0101", parent.PhoneNumber);
+        Assert.Equal("alex.parent@example.test", parent.Email);
+        Assert.Equal("O+", profile.HealthProfile?.BloodType);
+        Assert.Equal("Peanuts", profile.HealthProfile?.Allergies);
+        Assert.Equal("Asthma", profile.HealthProfile?.MedicalConditions);
+        var immunization = Assert.Single(profile.Immunizations);
+        Assert.Equal("Tetanus", immunization.VaccineName);
+        Assert.Equal(administeredOn, immunization.AdministeredOn);
+        Assert.True(profile.SchoolCard?.IsIssued);
+        Assert.Equal("CARD-100", profile.SchoolCard?.CardNumber);
+        Assert.True(profile.SchoolCard?.HasDocument);
+        var payment = Assert.Single(profile.Payments);
+        Assert.NotEqual(Guid.Empty, payment.Id);
+        Assert.Equal(paidOn, payment.PaidOn);
+        Assert.Equal("PKR", payment.CurrencyCode);
+        Assert.Equal("Paid", payment.Status);
 
         var unassignedResponse = await parentClient.GetAsync(
             $"/api/me/children/{secondChildId}",

@@ -22,6 +22,12 @@ internal sealed class TestDbContext(DbContextOptions<TestDbContext> options) : D
     public DbSet<School> Schools => Set<School>();
     public DbSet<Section> Sections => Set<Section>();
     public DbSet<Student> Students => Set<Student>();
+    public DbSet<StudentContact> StudentContacts => Set<StudentContact>();
+    public DbSet<StudentHealthProfile> StudentHealthProfiles => Set<StudentHealthProfile>();
+    public DbSet<StudentImmunization> StudentImmunizations => Set<StudentImmunization>();
+    public DbSet<StudentSchoolCard> StudentSchoolCards => Set<StudentSchoolCard>();
+    public DbSet<StudentPayment> StudentPayments => Set<StudentPayment>();
+    public DbSet<ParentProfile> ParentProfiles => Set<ParentProfile>();
     public DbSet<TeacherProfile> TeacherProfiles => Set<TeacherProfile>();
     public DbSet<ParentStudentAssignment> ParentStudentAssignments => Set<ParentStudentAssignment>();
     public DbSet<UserSchoolAssignment> UserSchoolAssignments => Set<UserSchoolAssignment>();

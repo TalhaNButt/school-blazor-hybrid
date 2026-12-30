@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using MyHybridApp2.Application.Abstractions;
 using MyHybridApp2.Application.Schools;
+using MyHybridApp2.Api.Infrastructure;
 using MyHybridApp2.Contracts.Schools;
 
 namespace MyHybridApp2.Api.Endpoints;
@@ -43,6 +44,7 @@ internal static class ParentChildEndpoints
                 ClaimsPrincipal user,
                 HttpResponse response,
                 IParentChildService children,
+                IParentProfileService parentProfiles,
                 CancellationToken cancellationToken) =>
         {
             var subject = user.FindFirstValue("sub");
@@ -51,6 +53,10 @@ internal static class ParentChildEndpoints
                 return TypedResults.Unauthorized();
             }
 
+            await parentProfiles.SyncNameAsync(
+                subject,
+                IdentityDisplayName.Get(user),
+                cancellationToken);
             var result = await children.GetChildProfileAsync(subject, studentId, cancellationToken);
             if (result is null)
             {

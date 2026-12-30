@@ -11,6 +11,25 @@ Accept: application/json
 
 ###
 
+### Get the signed-in parent's profile (requires a parent-role access token)
+GET {{HostAddress}}/api/me/parent-profile
+Authorization: Bearer {{parentAccessToken}}
+Accept: application/json
+
+###
+
+### Create or update the signed-in parent's contact details
+PUT {{HostAddress}}/api/me/parent-profile
+Authorization: Bearer {{parentAccessToken}}
+Content-Type: application/json
+
+{
+  "phoneNumber": "+1 555-0101",
+  "email": "alex.parent@example.test"
+}
+
+###
+
 GET {{HostAddress}}/api/posts
 Accept: application/json
 

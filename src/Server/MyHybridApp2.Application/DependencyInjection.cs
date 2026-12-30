@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IUserProfileService, UserProfileService>();
         services.AddScoped<ISchoolSelectionService, SchoolSelectionService>();
         services.AddScoped<IParentChildService, ParentChildService>();
+        services.AddScoped<IParentProfileService, ParentProfileService>();
 
         return services;
     }

@@ -1,6 +1,5 @@
 @page "/children-profile"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "parent")]
-@using System.IO
 @using MyHybridApp2.Contracts.Schools
 @inject IParentChildStore ParentChildStore
 
@@ -135,7 +134,7 @@
             <span class="children-profile-group__icon" aria-hidden="true">👪</span>
             <span>Parents and Guardians</span>
         </h2>
-        <p class="profile-section__description">Associated contacts are sample information for demonstration.</p>
+        <p class="profile-section__description">Parent accounts are linked through the child's parent assignments.</p>
 
         <details class="profile-section">
             <summary class="profile-section__heading">
@@ -147,18 +146,30 @@
             </summary>
             <div class="profile-section__content">
                 <div class="associated-contacts__list">
-                    @foreach (var contact in Parents)
+                    @foreach (var parent in profile.Parents)
                     {
-                        <article class="associated-contact" @key="contact.Name">
-                            <img class="associated-contact__avatar"
-                                 src="@GetContactAvatar(contact.Name)"
-                                 alt=""
-                                 draggable="false" />
+                        <article class="associated-contact" @key="parent.AssignmentId">
+                            <span class="associated-contact__avatar" aria-hidden="true">@GetContactInitials(parent.Name)</span>
                             <div class="associated-contact__details">
-                                <strong>@contact.Name</strong>
-                                <a href="tel:@contact.PhoneNumber">@contact.PhoneNumber</a>
+                                <strong>@(parent.Name ?? "Parent profile incomplete")</strong>
+                                @if (parent.Name is null)
+                                {
+                                    <span>This linked parent has not added profile details yet.</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(parent.PhoneNumber))
+                                {
+                                    <a href="tel:@parent.PhoneNumber">@parent.PhoneNumber</a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(parent.Email))
+                                {
+                                    <a href="mailto:@parent.Email">@parent.Email</a>
+                                }
                             </div>
                         </article>
+                    }
+                    @if (profile.Parents.Count == 0)
+                    {
+                        <p>No parent accounts are associated with this child.</p>
                     }
                 </div>
             </div>
@@ -174,18 +185,30 @@
             </summary>
             <div class="profile-section__content">
                 <div class="associated-contacts__list">
-                    @foreach (var contact in Guardians)
+                    @foreach (var contact in ContactsOfType(profile, "Guardian"))
                     {
-                        <article class="associated-contact" @key="contact.Name">
-                            <img class="associated-contact__avatar"
-                                 src="@GetContactAvatar(contact.Name)"
-                                 alt=""
-                                 draggable="false" />
+                        <article class="associated-contact" @key="contact.Id">
+                            <span class="associated-contact__avatar" aria-hidden="true">@GetContactInitials(contact.Name)</span>
                             <div class="associated-contact__details">
                                 <strong>@contact.Name</strong>
-                                <a href="tel:@contact.PhoneNumber">@contact.PhoneNumber</a>
+                                @if (!string.IsNullOrWhiteSpace(contact.Relationship))
+                                {
+                                    <span>@contact.Relationship</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(contact.PhoneNumber))
+                                {
+                                    <a href="tel:@contact.PhoneNumber">@contact.PhoneNumber</a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(contact.Email))
+                                {
+                                    <a href="mailto:@contact.Email">@contact.Email</a>
+                                }
                             </div>
                         </article>
+                    }
+                    @if (!ContactsOfType(profile, "Guardian").Any())
+                    {
+                        <p>No guardian details are on file.</p>
                     }
                 </div>
             </div>
@@ -201,18 +224,30 @@
             </summary>
             <div class="profile-section__content">
                 <div class="associated-contacts__list">
-                    @foreach (var contact in EmergencyContacts)
+                    @foreach (var contact in ContactsOfType(profile, "Emergency"))
                     {
-                        <article class="associated-contact" @key="contact.Name">
-                            <img class="associated-contact__avatar"
-                                 src="@GetContactAvatar(contact.Name)"
-                                 alt=""
-                                 draggable="false" />
+                        <article class="associated-contact" @key="contact.Id">
+                            <span class="associated-contact__avatar" aria-hidden="true">@GetContactInitials(contact.Name)</span>
                             <div class="associated-contact__details">
                                 <strong>@contact.Name</strong>
-                                <a href="tel:@contact.PhoneNumber">@contact.PhoneNumber</a>
+                                @if (!string.IsNullOrWhiteSpace(contact.Relationship))
+                                {
+                                    <span>@contact.Relationship</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(contact.PhoneNumber))
+                                {
+                                    <a href="tel:@contact.PhoneNumber">@contact.PhoneNumber</a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(contact.Email))
+                                {
+                                    <a href="mailto:@contact.Email">@contact.Email</a>
+                                }
                             </div>
                         </article>
+                    }
+                    @if (!ContactsOfType(profile, "Emergency").Any())
+                    {
+                        <p>No emergency contacts are on file.</p>
                     }
                 </div>
             </div>
@@ -233,33 +268,74 @@
                 <span class="profile-section__chevron" aria-hidden="true"></span>
             </summary>
             <div class="profile-section__content">
-                <p class="profile-section__description">Upload a vaccination record as a JPEG, PNG, or PDF. Select the preview to open it.</p>
-                <div class="vaccination-upload">
-                    <label class="vaccination-upload__label" for="vaccination-document-upload">Upload vaccination record</label>
-                    <InputFile id="vaccination-document-upload"
-                               class="vaccination-upload__input"
-                               accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
-                               OnChange="args => HandleDocumentSelected(args, false)" />
-                    @if (!string.IsNullOrWhiteSpace(_vaccinationUploadError))
-                    {
-                        <p class="vaccination-upload__error" role="alert">@_vaccinationUploadError</p>
-                    }
-
-                    <button class="vaccination-preview-button" type="button" @onclick="() => OpenPreview(_vaccinationPreview)">
-                        @if (_vaccinationPreview.IsPdf)
+                @if (profile.HealthProfile is { } health)
+                {
+                    <div class="profile-fields">
+                        @if (!string.IsNullOrWhiteSpace(health.BloodType))
                         {
-                            <span class="vaccination-preview-button__pdf" aria-hidden="true">PDF</span>
+                            <div class="profile-field"><label>Blood type</label><span>@health.BloodType</span></div>
                         }
-                        else
+                        @if (!string.IsNullOrWhiteSpace(health.Allergies))
                         {
-                            <img class="vaccination-preview-button__image" src="@_vaccinationPreview.Url" alt="" />
+                            <div class="profile-field"><label>Allergies</label><span>@health.Allergies</span></div>
                         }
-                        <span>
-                            <strong>@_vaccinationPreview.Name</strong>
-                            <small>Click to preview</small>
-                        </span>
-                    </button>
-                </div>
+                        @if (!string.IsNullOrWhiteSpace(health.MedicalConditions))
+                        {
+                            <div class="profile-field"><label>Medical conditions</label><span>@health.MedicalConditions</span></div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(health.Medications))
+                        {
+                            <div class="profile-field"><label>Medications</label><span>@health.Medications</span></div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(health.PhysicianName))
+                        {
+                            <div class="profile-field"><label>Physician</label><span>@health.PhysicianName</span></div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(health.PhysicianPhoneNumber))
+                        {
+                            <div class="profile-field"><label>Physician phone</label><a href="tel:@health.PhysicianPhoneNumber">@health.PhysicianPhoneNumber</a></div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(health.Notes))
+                        {
+                            <div class="profile-field"><label>Notes</label><span>@health.Notes</span></div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p>No health details are on file.</p>
+                }
+                <h3>Immunizations</h3>
+                @if (profile.Immunizations.Count > 0)
+                {
+                    <ul class="immunization-list">
+                        @foreach (var immunization in profile.Immunizations)
+                        {
+                            <li @key="immunization.Id">
+                                <strong>@immunization.VaccineName</strong>
+                                <time datetime="@immunization.AdministeredOn.ToString("yyyy-MM-dd")">
+                                    @immunization.AdministeredOn.ToString("dd MMM yyyy")
+                                </time>
+                                @if (!string.IsNullOrWhiteSpace(immunization.Dose))
+                                {
+                                    <span>@immunization.Dose</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(immunization.ProviderName))
+                                {
+                                    <span>@immunization.ProviderName</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(immunization.Notes))
+                                {
+                                    <span>@immunization.Notes</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p>No immunization records are on file.</p>
+                }
             </div>
         </details>
     </section>
@@ -278,56 +354,49 @@
                 <span class="profile-section__chevron" aria-hidden="true"></span>
             </summary>
             <div class="profile-section__content">
-                <p class="profile-section__description">School card status and document are sample information for demonstration.</p>
-                <div class="school-card-information">
-                    <div class="school-card-information__status">
-                        @if (SampleSchoolCardIssueDate is not null)
+                @if (profile.SchoolCard is { } schoolCard)
+                {
+                    <div class="school-card-information">
+                        <div class="school-card-information__status">
+                            @if (schoolCard.IsIssued)
+                            {
+                                <span class="school-card-status school-card-status--issued" aria-hidden="true">✓</span>
+                                <strong>Issued</strong>
+                            }
+                            else
+                            {
+                                <span class="school-card-status school-card-status--not-issued" aria-hidden="true">×</span>
+                                <strong>Not issued</strong>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(schoolCard.CardNumber))
                         {
-                            <span class="school-card-status school-card-status--issued" aria-hidden="true">✓</span>
-                            <strong>Issued</strong>
+                            <p>Card number: @schoolCard.CardNumber</p>
                         }
-                        else
+                        @if (schoolCard.IssuedOn is { } issueDate)
                         {
-                            <span class="school-card-status school-card-status--not-issued" aria-hidden="true">×</span>
-                            <strong>Not issued</strong>
+                            <p class="school-card-information__date">
+                                Issue date:
+                                <time datetime="@issueDate.ToString("yyyy-MM-dd")">@issueDate.ToString("dd MMM yyyy")</time>
+                            </p>
+                        }
+                        @if (schoolCard.ExpiresOn is { } expiresOn)
+                        {
+                            <p class="school-card-information__date">
+                                Expiry date:
+                                <time datetime="@expiresOn.ToString("yyyy-MM-dd")">@expiresOn.ToString("dd MMM yyyy")</time>
+                            </p>
+                        }
+                        @if (schoolCard.HasDocument)
+                        {
+                            <p>School card document is on file.</p>
                         }
                     </div>
-                    @if (SampleSchoolCardIssueDate is { } issueDate)
-                    {
-                        <p class="school-card-information__date">
-                            Issue date:
-                            <time datetime="@issueDate.ToString("yyyy-MM-dd")">
-                                @issueDate.ToString("dd MMM yyyy")
-                            </time>
-                        </p>
-                    }
-                </div>
-                <div class="vaccination-upload">
-                    <label class="vaccination-upload__label" for="school-card-document-upload">Upload school card (JPEG, PNG, or PDF)</label>
-                    <InputFile id="school-card-document-upload"
-                               class="vaccination-upload__input"
-                               accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
-                               OnChange="args => HandleDocumentSelected(args, true)" />
-                    @if (!string.IsNullOrWhiteSpace(_schoolCardUploadError))
-                    {
-                        <p class="vaccination-upload__error" role="alert">@_schoolCardUploadError</p>
-                    }
-
-                    <button class="vaccination-preview-button" type="button" @onclick="() => OpenPreview(_schoolCardPreview)">
-                        @if (_schoolCardPreview.IsPdf)
-                        {
-                            <span class="vaccination-preview-button__pdf" aria-hidden="true">PDF</span>
-                        }
-                        else
-                        {
-                            <img class="vaccination-preview-button__image" src="@_schoolCardPreview.Url" alt="" />
-                        }
-                        <span>
-                            <strong>@_schoolCardPreview.Name</strong>
-                            <small>Click to preview</small>
-                        </span>
-                    </button>
-                </div>
+                }
+                else
+                {
+                    <p>No school card details are on file.</p>
+                }
             </div>
         </details>
     </section>
@@ -346,44 +415,47 @@
                 <span class="profile-section__chevron" aria-hidden="true"></span>
             </summary>
             <div class="profile-section__content">
-                <p class="profile-section__description">
-                    Fee payments from @GradeYearStart.ToString("dd MMM yyyy") to @Today.ToString("dd MMM yyyy").
-                </p>
+                <p class="profile-section__description">Fee payments recorded for @SelectedChildName.</p>
                 <div class="fee-payment-summary">
                     <div class="fee-payment-summary__item">
-                        <span>Total paid</span>
-                        <strong>PKR @TotalPaid.ToString("N0")</strong>
-                    </div>
-                    <div class="fee-payment-summary__item">
                         <span>Payments recorded</span>
-                        <strong>@PaymentsToDate.Count</strong>
+                        <strong>@profile.Payments.Count</strong>
                     </div>
+                    @foreach (var currencyTotal in profile.Payments
+                        .Where(payment => payment.Status == "Paid")
+                        .GroupBy(payment => payment.CurrencyCode))
+                    {
+                        <div class="fee-payment-summary__item">
+                            <span>Total paid (@currencyTotal.Key)</span>
+                            <strong>@currencyTotal.Key @currencyTotal.Sum(payment => payment.Amount).ToString("N2")</strong>
+                        </div>
+                    }
                 </div>
-                <p class="fee-payment-note">Sample payment history for @SelectedChildName. Actual payment records are not connected yet.</p>
-                @if (PaymentsToDate.Count > 0)
+                @if (profile.Payments.Count > 0)
                 {
                     <ol class="fee-payment-list" aria-label="Fee payment history">
-                        @foreach (var payment in PaymentsToDate)
+                        @foreach (var payment in profile.Payments)
                         {
-                            <li class="fee-payment" @key="payment.ReceiptNumber">
+                            <li class="fee-payment" @key="payment.Id">
                                 <div class="fee-payment__date">
                                     <time datetime="@payment.PaidOn.ToString("yyyy-MM-dd")">
                                         @payment.PaidOn.ToString("dd MMM yyyy")
                                     </time>
-                                    <span class="fee-payment__status">Paid</span>
+                                    <span class="fee-payment__status">@payment.Status</span>
                                 </div>
                                 <div class="fee-payment__details">
                                     <strong>@payment.Description</strong>
                                     <small>Receipt @payment.ReceiptNumber</small>
+                                    <small>Academic year @payment.AcademicYear</small>
                                 </div>
-                                <strong class="fee-payment__amount">PKR @payment.Amount.ToString("N0")</strong>
+                                <strong class="fee-payment__amount">@payment.CurrencyCode @payment.Amount.ToString("N2")</strong>
                             </li>
                         }
                     </ol>
                 }
                 else
                 {
-                    <p class="fee-payment-empty">No payments recorded for this grade year yet.</p>
+                    <p class="fee-payment-empty">No payment records are on file.</p>
                 }
             </div>
         </details>
@@ -393,73 +465,7 @@
 
 </section>
 
-@if (_activePreview is { } preview)
-{
-    <div class="vaccination-modal-backdrop" @onclick="ClosePreview">
-        <section class="vaccination-modal"
-                 role="dialog"
-                 aria-modal="true"
-                 aria-labelledby="vaccination-modal-title"
-                 @onclick:stopPropagation="true"
-                 @onkeydown="HandlePreviewKeyDown"
-                 tabindex="-1">
-            <header class="vaccination-modal__header">
-                <h2 id="vaccination-modal-title">@preview.Name</h2>
-                <button class="vaccination-modal__close"
-                        type="button"
-                        aria-label="Close preview"
-                        @onclick="ClosePreview">×</button>
-            </header>
-            <div class="vaccination-modal__content">
-                @if (preview.IsPdf)
-                {
-                    <iframe class="vaccination-modal__document"
-                            src="@preview.Url"
-                            title="@($"{preview.Name} preview")"></iframe>
-                }
-                else
-                {
-                    <img class="vaccination-modal__image"
-                         src="@preview.Url"
-                         alt="@($"{preview.Name} preview")" />
-                }
-            </div>
-        </section>
-    </div>
-}
-
 @code {
-    private const long MaximumDocumentSize = 20 * 1024 * 1024;
-    private const string SampleImageUrl = "https://picsum.photos/seed/vaccination-record/1200/900";
-    private const string SampleSchoolCardUrl = "images/sample-school-card.svg";
-    private static readonly DateOnly GradeYearStart = new(2026, 8, 17);
-    private static readonly DateOnly? SampleSchoolCardIssueDate = new(2026, 8, 17);
-    private static readonly FeePayment[] SamplePayments =
-    [
-        new(new DateOnly(2026, 8, 17), "Grade-year admission fee", "2026-001", 25000m),
-        new(new DateOnly(2026, 9, 5), "September tuition fee", "2026-002", 18500m),
-        new(new DateOnly(2026, 10, 5), "October tuition fee", "2026-003", 18500m),
-        new(new DateOnly(2026, 11, 5), "November tuition fee", "2026-004", 18500m)
-    ];
-    private static readonly Contact[] Parents =
-    [
-        new("Jordan Carter", "+1 555-0101"),
-        new("Taylor Carter", "+1 555-0102")
-    ];
-    private static readonly Contact[] Guardians =
-    [
-        new("Morgan Lee", "+1 555-0103")
-    ];
-    private static readonly Contact[] EmergencyContacts =
-    [
-        new("Casey Morgan", "+1 555-0104")
-    ];
-
-    private DocumentPreview _vaccinationPreview = new(SampleImageUrl, "Sample vaccination record", false);
-    private DocumentPreview _schoolCardPreview = new(SampleSchoolCardUrl, "Sample school card", false);
-    private DocumentPreview? _activePreview;
-    private string? _vaccinationUploadError;
-    private string? _schoolCardUploadError;
     private string? _avatarDataUri;
     private IReadOnlyList<ParentChildResponse> _children = [];
     private Guid? _selectedChildId;
@@ -470,23 +476,22 @@
     private string? _profileLoadError;
     private int _profileRequestVersion;
 
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
-
     private ParentChildResponse? SelectedChild =>
         _children.FirstOrDefault(child => child.Id == _selectedChildId);
 
     private string SelectedChildName => SelectedChild?.Name ?? string.Empty;
 
-    private IReadOnlyList<FeePayment> PaymentsToDate =>
-        SamplePayments
-            .Where(payment => payment.PaidOn >= GradeYearStart && payment.PaidOn <= Today)
-            .OrderByDescending(payment => payment.PaidOn)
-            .ToArray();
+    private static IEnumerable<ChildContactResponse> ContactsOfType(
+        ParentChildProfileResponse profile,
+        string type) =>
+        profile.Contacts.Where(contact => contact.Type == type);
 
-    private decimal TotalPaid => PaymentsToDate.Sum(payment => payment.Amount);
-
-    private static string GetContactAvatar(string name) =>
-        $"https://ui-avatars.com/api/?name={Uri.EscapeDataString(name)}&background=e8f0fb&color=315b91&size=96";
+    private static string GetContactInitials(string? name) =>
+        string.IsNullOrWhiteSpace(name)
+            ? "?"
+            : string.Join("", name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Take(2)
+                .Select(part => char.ToUpperInvariant(part[0])));
 
     private static string GetDummyAvatarUrl(Guid childId) =>
         $"https://randomuser.me/api/portraits/lego/{childId.ToByteArray()[0] % 10}.jpg";
@@ -529,10 +534,6 @@
 
     private async Task HandleChildChanged()
     {
-        _vaccinationPreview = new DocumentPreview(SampleImageUrl, "Sample vaccination record", false);
-        _schoolCardPreview = new DocumentPreview(SampleSchoolCardUrl, "Sample school card", false);
-        _vaccinationUploadError = null;
-        _schoolCardUploadError = null;
         await LoadSelectedChildProfileAsync();
     }
 
@@ -594,91 +595,4 @@
         }
     }
 
-    private async Task HandleDocumentSelected(InputFileChangeEventArgs args, bool isSchoolCard)
-    {
-        SetUploadError(null, isSchoolCard);
-        var file = args.File;
-
-        if (file.Size == 0)
-        {
-            SetUploadError("The selected file is empty.", isSchoolCard);
-            return;
-        }
-
-        if (file.Size > MaximumDocumentSize)
-        {
-            SetUploadError("The file must be 20 MB or smaller.", isSchoolCard);
-            return;
-        }
-
-        var extension = Path.GetExtension(file.Name).ToLowerInvariant();
-        var contentType = extension switch
-        {
-            ".jpg" or ".jpeg" => "image/jpeg",
-            ".png" => "image/png",
-            ".pdf" => "application/pdf",
-            _ => null
-        };
-
-        if (contentType is null)
-        {
-            SetUploadError("Choose a JPEG, PNG, or PDF file.", isSchoolCard);
-            return;
-        }
-
-        try
-        {
-            await using var fileStream = file.OpenReadStream(MaximumDocumentSize);
-            using var memoryStream = new MemoryStream();
-            await fileStream.CopyToAsync(memoryStream);
-
-            var preview = new DocumentPreview(
-                $"data:{contentType};base64,{Convert.ToBase64String(memoryStream.ToArray())}",
-                Path.GetFileName(file.Name),
-                contentType == "application/pdf");
-
-            if (isSchoolCard)
-            {
-                _schoolCardPreview = preview;
-            }
-            else
-            {
-                _vaccinationPreview = preview;
-            }
-        }
-        catch (IOException)
-        {
-            SetUploadError("The selected file could not be read. Please try again.", isSchoolCard);
-        }
-    }
-
-    private void SetUploadError(string? error, bool isSchoolCard)
-    {
-        if (isSchoolCard)
-        {
-            _schoolCardUploadError = error;
-        }
-        else
-        {
-            _vaccinationUploadError = error;
-        }
-    }
-
-    private void OpenPreview(DocumentPreview preview) => _activePreview = preview;
-
-    private void ClosePreview() => _activePreview = null;
-
-    private void HandlePreviewKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key == "Escape")
-        {
-            ClosePreview();
-        }
-    }
-
-    private sealed record DocumentPreview(string Url, string Name, bool IsPdf);
-
-    private sealed record FeePayment(DateOnly PaidOn, string Description, string ReceiptNumber, decimal Amount);
-
-    private sealed record Contact(string Name, string PhoneNumber);
 }
