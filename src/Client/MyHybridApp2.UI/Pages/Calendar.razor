@@ -65,7 +65,7 @@
                                     <h3>@dayGroup.Key.ToString("dddd, MMMM d")</h3>
                                     @foreach (var calendarEvent in dayGroup.OrderBy(item => item.StartsAt))
                                     {
-                                        <button type="button" class="agenda-event @GetCategoryClass(calendarEvent.Category)" @onclick="() => OpenEditEvent(calendarEvent)">
+                                        <button type="button" class="agenda-event @GetCategoryClass(calendarEvent.Category)" @onclick="() => OpenAgendaEvent(calendarEvent)">
                                             <span class="agenda-event__time">@calendarEvent.StartsAt.ToString("h:mm tt")</span>
                                             <span class="agenda-event__details">
                                                 <strong>@calendarEvent.Title</strong>
@@ -156,19 +156,22 @@
                                     <span>@calendarEvent.Category</span>
                                     <span>@GetReminderLabel(calendarEvent.ReminderMinutesBefore)</span>
                                 </div>
-                                <div class="selected-day-event__actions">
-                                    <button type="button" @onclick="() => OpenEditEvent(calendarEvent)">Edit</button>
-                                    @if (_confirmDeleteId == calendarEvent.Id)
-                                    {
-                                        <span>Delete this event?</span>
-                                        <button type="button" class="delete-confirm-button" @onclick="() => DeleteEventAsync(calendarEvent)">Delete</button>
-                                        <button type="button" @onclick="CancelDelete">Cancel</button>
-                                    }
-                                    else
-                                    {
-                                        <button type="button" class="delete-link" @onclick="() => RequestDelete(calendarEvent.Id)">Delete</button>
-                                    }
-                                </div>
+                                @if (calendarEvent.CanEdit)
+                                {
+                                    <div class="selected-day-event__actions">
+                                        <button type="button" @onclick="() => OpenEditEvent(calendarEvent)">Edit</button>
+                                        @if (_confirmDeleteId == calendarEvent.Id)
+                                        {
+                                            <span>Delete this event?</span>
+                                            <button type="button" class="delete-confirm-button" @onclick="() => DeleteEventAsync(calendarEvent)">Delete</button>
+                                            <button type="button" @onclick="CancelDelete">Cancel</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="delete-link" @onclick="() => RequestDelete(calendarEvent.Id)">Delete</button>
+                                        }
+                                    </div>
+                                }
                             </article>
                         }
                     </div>
@@ -398,6 +401,11 @@
 
     private void OpenEditEvent(CalendarEvent calendarEvent)
     {
+        if (!calendarEvent.CanEdit)
+        {
+            return;
+        }
+
         _editingEventId = calendarEvent.Id;
         _draft = new CalendarEventDraft
         {
@@ -414,6 +422,17 @@
             .ToString("HH:mm", CultureInfo.InvariantCulture);
         _formError = null;
         _isEditing = true;
+    }
+
+    private void OpenAgendaEvent(CalendarEvent calendarEvent)
+    {
+        if (calendarEvent.CanEdit)
+        {
+            OpenEditEvent(calendarEvent);
+            return;
+        }
+
+        SelectDate(calendarEvent.StartsAt.Date);
     }
 
     private static bool TryParseDraftTime(string value, out TimeOnly time) =>

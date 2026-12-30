@@ -10,4 +10,5 @@ public sealed class CalendarEvent
     public DateTimeOffset StartsAt { get; set; }
     public DateTimeOffset EndsAt { get; set; }
     public int ReminderMinutesBefore { get; set; }
+    public bool CanEdit { get; set; }
 }

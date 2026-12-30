@@ -37,7 +37,7 @@ public sealed class ApiPostService(HttpClient http) : IPostService
 
     public async Task<Post> CreatePostAsync(Post post)
     {
-        var request = new CreatePostRequest(post.AuthorName, post.ContentText, post.MediaUrl, post.MediaType);
+        var request = new CreatePostRequest(post.ContentText, post.MediaUrl, post.MediaType);
         using var response = await http.PostAsJsonAsync(BasePath, request);
         response.EnsureSuccessStatusCode();
 
@@ -45,7 +45,6 @@ public sealed class ApiPostService(HttpClient http) : IPostService
             ?? throw new InvalidOperationException("The API returned an empty response.");
 
         var model = ToModel(created);
-        model.AuthorAvatarUrl = post.AuthorAvatarUrl;
         return model;
     }
 
@@ -101,6 +100,7 @@ public sealed class ApiPostService(HttpClient http) : IPostService
     {
         Id = response.Id,
         AuthorName = response.AuthorName,
+        AuthorAvatarUrl = response.AuthorAvatarUrl,
         CreatedAt = response.CreatedAt.ToLocalTime(),
         Type = response.Type,
         ContentText = response.ContentText,

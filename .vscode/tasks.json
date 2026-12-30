@@ -5,7 +5,7 @@
     // ---------- One shortcut: Ctrl+Shift+B (Windows) / Cmd+Shift+B (Mac) ----------
     {
       "label": "Start everything (no debugger)",
-      "detail": "Podman backend (PostgreSQL + migrations + API), then the app: Windows desktop on Windows, Mac Catalyst on macOS",
+      "detail": "Podman backend (PostgreSQL + Keycloak + migrations + API), then the app: Windows desktop on Windows, Mac Catalyst on macOS",
       "dependsOrder": "sequence",
       "dependsOn": ["backend: up", "app: run"],
       "group": { "kind": "build", "isDefault": true },
@@ -34,7 +34,7 @@
     // ---------- Backend in containers ----------
     {
       "label": "backend: up",
-      "detail": "Build and start PostgreSQL + migrations + API in Podman, then wait until the API is healthy",
+      "detail": "Build and start PostgreSQL + Keycloak + migrations + API in Podman, then wait until the API is healthy",
       "dependsOrder": "sequence",
       "dependsOn": ["podman: ensure running", "backend: compose up", "backend: wait for API"],
       "problemMatcher": []
@@ -81,8 +81,18 @@
       "label": "api: prepare local debug",
       "detail": "Free port 5206, start PostgreSQL and apply migrations in Podman, build the API",
       "dependsOrder": "sequence",
-      "dependsOn": ["podman: ensure running", "db: stop API container", "db: up and migrate", "api: build"],
+      "dependsOn": ["podman: ensure running", "db: stop API container", "db: up and migrate", "keycloak: up", "api: build"],
       "problemMatcher": []
+    },
+    {
+      "label": "keycloak: up",
+      "detail": "Start Keycloak and its PostgreSQL database for local API authentication",
+      "type": "process",
+      "command": "podman",
+      "args": ["compose", "up", "-d", "keycloak"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "panel": "shared", "reveal": "silent", "group": "backend" }
     },
     {
       "label": "db: stop API container",

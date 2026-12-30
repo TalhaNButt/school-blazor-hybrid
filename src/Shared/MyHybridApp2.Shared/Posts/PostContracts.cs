@@ -18,16 +18,16 @@ public sealed record PostResponse(
     int LikeCount,
     int ShareCount,
     int FavoriteCount,
-    int CommentCount = 0);
+    int CommentCount = 0,
+    string? AuthorAvatarUrl = null);
 
 public sealed record CreatePostRequest(
-    string AuthorName,
     string? ContentText,
     string? MediaUrl,
     string? MediaType);
 
 /// <summary>Payload for adding a comment to a post.</summary>
-public sealed record CreatePostCommentRequest(string AuthorName, string Content);
+public sealed record CreatePostCommentRequest(string Content);
 
 /// <summary>A comment attached to a post.</summary>
 public sealed record PostCommentResponse(
@@ -35,4 +35,5 @@ public sealed record PostCommentResponse(
     Guid PostId,
     string AuthorName,
     string Content,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? AuthorAvatarUrl = null);

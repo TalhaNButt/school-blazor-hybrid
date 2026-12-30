@@ -56,19 +56,73 @@ public sealed class SectionRecordEndpointsTests(ApiFactory factory) : IClassFixt
     {
         var ct = TestContext.Current.CancellationToken;
         const string recordsDate = "2026-11-26";
-        var greenwood = await _client.GetFromJsonAsync<SectionRecordsResponse>(
-            $"/api/sections/grade-10-a/records?date={recordsDate}&schoolId=greenwood-high",
+        using var greenwoodClient = factory.CreateClient();
+        greenwoodClient.DefaultRequestHeaders.Add("X-Test-School", "greenwood-high");
+        var greenwood = await greenwoodClient.GetFromJsonAsync<SectionRecordsResponse>(
+            $"/api/sections/grade-10-a/records?date={recordsDate}",
             ct);
         var oakridge = await _client.GetFromJsonAsync<SectionRecordsResponse>(
-            $"/api/sections/grade-10-a/records?date={recordsDate}&schoolId=oakridge-school",
+            $"/api/sections/grade-10-a/records?date={recordsDate}",
             ct);
-        var riverside = await _client.GetFromJsonAsync<SectionRecordsResponse>(
-            $"/api/sections/grade-7-a/records?date={recordsDate}&schoolId=riverside-academy",
+        using var riversideClient = factory.CreateClient();
+        riversideClient.DefaultRequestHeaders.Add("X-Test-School", "riverside-academy");
+        var riverside = await riversideClient.GetFromJsonAsync<SectionRecordsResponse>(
+            $"/api/sections/grade-7-a/records?date={recordsDate}",
             ct);
 
         Assert.Equal("greenwood-high", greenwood?.SchoolId);
         Assert.Equal("oakridge-school", oakridge?.SchoolId);
         Assert.Equal("riverside-academy", riverside?.SchoolId);
+    }
+
+    [Fact]
+    public async Task SectionRecords_UsesSchoolClaimInsteadOfRequestQuery()
+    {
+        var response = await _client.GetFromJsonAsync<SectionRecordsResponse>(
+            "/api/sections/grade-10-a/records?date=2026-11-26&schoolId=greenwood-high",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("oakridge-school", response?.SchoolId);
+    }
+
+    [Fact]
+    public async Task SectionRecords_OnlyStaffCanSave()
+    {
+        using var studentClient = factory.CreateClient();
+        studentClient.DefaultRequestHeaders.Add("X-Test-Role", "student");
+
+        var response = await studentClient.PutAsJsonAsync(
+            "/api/sections/grade-10-a/records/attendance",
+            new SaveSectionAttendanceRequest(new DateOnly(2026, 11, 26), []),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SectionRecords_OnlyStaffCanReadStudentRecords()
+    {
+        using var studentClient = factory.CreateClient();
+        studentClient.DefaultRequestHeaders.Add("X-Test-Role", "student");
+
+        var response = await studentClient.GetAsync(
+            "/api/sections/grade-10-a/records?date=2026-11-26",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SectionRecords_RequireSchoolClaim()
+    {
+        using var userWithoutSchool = factory.CreateClient();
+        userWithoutSchool.DefaultRequestHeaders.Add("X-Test-Without-School", "true");
+
+        var response = await userWithoutSchool.GetAsync(
+            "/api/sections/grade-10-a/records?date=2026-11-26",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]

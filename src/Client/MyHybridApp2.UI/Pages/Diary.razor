@@ -1,6 +1,7 @@
 @page "/diary"
 @using Microsoft.AspNetCore.Components
 @using MyHybridApp2.Contracts.ClassRecords
+@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider
 @inject ISectionRecordStore SectionRecordStore
 
 <PageTitle>Attendance and Diary</PageTitle>
@@ -254,7 +255,23 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        var schoolId = string.IsNullOrWhiteSpace(SchoolId) ? "oakridge-school" : SchoolId.Trim();
+        var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;
+        var authenticatedSchoolId = user.FindFirst("school_id")?.Value;
+        if (string.IsNullOrWhiteSpace(authenticatedSchoolId))
+        {
+            _loadError = "Your account is not assigned to a school.";
+            _isLoading = false;
+            return;
+        }
+
+        var schoolId = string.IsNullOrWhiteSpace(SchoolId) ? authenticatedSchoolId : SchoolId.Trim();
+        if (!string.Equals(authenticatedSchoolId, schoolId, StringComparison.Ordinal))
+        {
+            _loadError = "Your account is not assigned to the selected school.";
+            _isLoading = false;
+            return;
+        }
+
         var sectionId = string.IsNullOrWhiteSpace(SectionId) ? "grade-10-a" : SectionId.Trim();
         if (_loadedSchoolId == schoolId && _loadedSectionId == sectionId)
         {
@@ -275,7 +292,7 @@
         _errorMessage = null;
         try
         {
-            var records = await SectionRecordStore.GetAsync(_schoolId, _sectionId, _recordDate);
+            var records = await SectionRecordStore.GetAsync(_sectionId, _recordDate);
             _sectionName = records.SectionName;
             _recordDate = records.RecordDate;
             _students.Clear();
@@ -310,7 +327,7 @@
                     student.AttendanceDraftPresent))
                 .ToList();
             var request = new SaveSectionAttendanceRequest(_recordDate, attendanceSnapshot);
-            await SectionRecordStore.SaveAttendanceAsync(_schoolId, _sectionId, request);
+            await SectionRecordStore.SaveAttendanceAsync(_sectionId, request);
 
             foreach (var attendance in attendanceSnapshot)
             {
@@ -393,7 +410,6 @@
         try
         {
             await SectionRecordStore.SaveDiaryAsync(
-                _schoolId,
                 _sectionId,
                 new SaveSectionDiaryRequest(
                     _recordDate,

@@ -28,6 +28,7 @@ public sealed class CalendarEventEndpointsTests(ApiFactory factory) : IClassFixt
         Assert.NotNull(createResponse.Headers.Location);
         var created = await createResponse.Content.ReadFromJsonAsync<CalendarEventResponse>(ct);
         Assert.NotNull(created);
+        Assert.True(created.CanEdit);
 
         var fetched = await _client.GetFromJsonAsync<CalendarEventResponse>(
             $"/api/calendar-events/{created.Id}",
@@ -61,6 +62,59 @@ public sealed class CalendarEventEndpointsTests(ApiFactory factory) : IClassFixt
 
         var missingResponse = await _client.GetAsync($"/api/calendar-events/{created.Id}", ct);
         Assert.Equal(HttpStatusCode.NotFound, missingResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task CalendarEvent_OnlyCreatorCanUpdateOrDelete()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var ownerClient = factory.CreateClient();
+        ownerClient.DefaultRequestHeaders.Add("X-Test-Subject", "calendar-owner");
+        ownerClient.DefaultRequestHeaders.Add("X-Test-Role", "student");
+        using var otherClient = factory.CreateClient();
+        otherClient.DefaultRequestHeaders.Add("X-Test-Subject", "calendar-other");
+
+        var startsAt = DateTimeOffset.UtcNow.AddDays(1);
+        var createRequest = new CreateCalendarEventRequest(
+            "Owner-only event",
+            "Class",
+            "Room 1",
+            "Details",
+            startsAt,
+            startsAt.AddHours(1),
+            15);
+        var createResponse = await ownerClient.PostAsJsonAsync("/api/calendar-events", createRequest, ct);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+        var created = await createResponse.Content.ReadFromJsonAsync<CalendarEventResponse>(ct);
+        Assert.NotNull(created);
+        Assert.True(created.CanEdit);
+
+        var otherUserEvents = await otherClient.GetFromJsonAsync<List<CalendarEventResponse>>(
+            "/api/calendar-events",
+            ct);
+        var otherUserEvent = Assert.Single(otherUserEvents!, item => item.Id == created.Id);
+        Assert.False(otherUserEvent.CanEdit);
+
+        var updateRequest = new UpdateCalendarEventRequest(
+            "Changed by another user",
+            "Class",
+            "Room 2",
+            "Changed details",
+            startsAt.AddDays(1),
+            startsAt.AddDays(1).AddHours(1),
+            30);
+        var updateResponse = await otherClient.PutAsJsonAsync(
+            $"/api/calendar-events/{created.Id}",
+            updateRequest,
+            ct);
+        Assert.Equal(HttpStatusCode.Forbidden, updateResponse.StatusCode);
+        Assert.Equal("application/problem+json", updateResponse.Content.Headers.ContentType?.MediaType);
+
+        var deleteResponse = await otherClient.DeleteAsync($"/api/calendar-events/{created.Id}", ct);
+        Assert.Equal(HttpStatusCode.Forbidden, deleteResponse.StatusCode);
+
+        var ownerDeleteResponse = await ownerClient.DeleteAsync($"/api/calendar-events/{created.Id}", ct);
+        Assert.Equal(HttpStatusCode.NoContent, ownerDeleteResponse.StatusCode);
     }
 
     [Fact]
