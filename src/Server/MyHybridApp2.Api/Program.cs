@@ -52,7 +52,13 @@ builder.Services.AddAuthorization(options =>
 
 builder.Services
     .AddApplication()
-    .AddInfrastructure(builder.Configuration);
+    .AddInfrastructure(builder.Configuration)
+    .AddLocalChildAvatarStorage(
+        builder.Configuration["Storage:ChildAvatarDirectory"]
+            ?? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "MyHybridApp2",
+                "child-avatars"));
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -78,6 +84,7 @@ app.MapCalendarEventEndpoints();
 app.MapSectionRecordEndpoints();
 app.MapSchoolSelectionEndpoints();
 app.MapParentChildEndpoints();
+app.MapParentProfileEndpoints();
 app.MapPostEndpoints();
 app.MapUserProfileEndpoints();
 

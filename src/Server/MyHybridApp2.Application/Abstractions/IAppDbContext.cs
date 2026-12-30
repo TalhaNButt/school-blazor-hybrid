@@ -18,6 +18,12 @@ public interface IAppDbContext
     DbSet<School> Schools { get; }
     DbSet<Section> Sections { get; }
     DbSet<Student> Students { get; }
+    DbSet<StudentContact> StudentContacts { get; }
+    DbSet<StudentHealthProfile> StudentHealthProfiles { get; }
+    DbSet<StudentImmunization> StudentImmunizations { get; }
+    DbSet<StudentSchoolCard> StudentSchoolCards { get; }
+    DbSet<StudentPayment> StudentPayments { get; }
+    DbSet<ParentProfile> ParentProfiles { get; }
     DbSet<TeacherProfile> TeacherProfiles { get; }
     DbSet<ParentStudentAssignment> ParentStudentAssignments { get; }
     DbSet<UserSchoolAssignment> UserSchoolAssignments { get; }

@@ -5,7 +5,7 @@ namespace MyHybridApp2.UI.Services;
 
 public sealed class ApiUserAvatarService(HttpClient httpClient) : IUserAvatarService
 {
-    public const long MaxAvatarSizeBytes = 2 * 1024 * 1024;
+    public const long MaxAvatarSizeBytes = AvatarImageRules.MaxSizeBytes;
     private const string AvatarPath = "api/me/avatar";
 
     public async Task<string?> GetCurrentAvatarDataUriAsync(CancellationToken cancellationToken = default)
@@ -20,7 +20,7 @@ public sealed class ApiUserAvatarService(HttpClient httpClient) : IUserAvatarSer
 
         var contentType = response.Content.Headers.ContentType?.MediaType
             ?? throw new InvalidOperationException("The avatar response has no content type.");
-        if (!IsSupportedContentType(contentType))
+        if (!AvatarImageRules.IsSupportedContentType(contentType))
         {
             throw new InvalidOperationException("The avatar response has an unsupported content type.");
         }
@@ -39,7 +39,7 @@ public sealed class ApiUserAvatarService(HttpClient httpClient) : IUserAvatarSer
         string contentType,
         CancellationToken cancellationToken = default)
     {
-        if (!IsSupportedContentType(contentType))
+        if (!AvatarImageRules.IsSupportedContentType(contentType))
         {
             throw new ArgumentException("Use a PNG, JPEG, or WebP image.", nameof(contentType));
         }
@@ -49,9 +49,4 @@ public sealed class ApiUserAvatarService(HttpClient httpClient) : IUserAvatarSer
         using var response = await httpClient.PutAsync(AvatarPath, content, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
-
-    private static bool IsSupportedContentType(string contentType) =>
-        contentType.Equals("image/png", StringComparison.OrdinalIgnoreCase)
-        || contentType.Equals("image/jpeg", StringComparison.OrdinalIgnoreCase)
-        || contentType.Equals("image/webp", StringComparison.OrdinalIgnoreCase);
 }

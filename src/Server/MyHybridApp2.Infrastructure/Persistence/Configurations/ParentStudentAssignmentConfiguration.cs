@@ -19,5 +19,6 @@ internal sealed class ParentStudentAssignmentConfiguration : IEntityTypeConfigur
             .HasForeignKey(assignment => assignment.StudentId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(assignment => new { assignment.IdentitySubject, assignment.StudentId }).IsUnique();
+        builder.HasIndex(assignment => new { assignment.StudentId, assignment.IdentitySubject });
     }
 }

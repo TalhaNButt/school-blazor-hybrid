@@ -135,6 +135,8 @@ ON CONFLICT ("IdentitySubject", "StudentId") DO NOTHING;
 
 The signed-in sidebar reads the user's first and last name from Keycloak's `profile` claims (`given_name` and `family_name`). Profile photos are app-owned: the API stores them in the `user_profiles` table, keyed by the immutable Keycloak `sub` claim; it does not duplicate passwords or manage Keycloak accounts. Use **Change photo** in the sidebar to upload a PNG, JPEG, or WebP image up to 2 MB. The authenticated `GET` and `PUT /api/me/avatar` endpoints always resolve the profile from the caller's token, so clients cannot choose another user's profile.
 
+Parent accounts can view a child's avatar from the child profile page. The authenticated `GET /api/me/children/{studentId}/avatar` endpoint verifies the parent-child assignment and serves the image from private local storage (`LocalApplicationData/MyHybridApp2/child-avatars` by default); images are not exposed as static files. Until admin staff can add child images, the client displays temporary Lego portrait placeholders from Random User when a saved avatar is unavailable. Parents cannot upload or change child images. Override the directory with `Storage:ChildAvatarDirectory`; replace the local file-storage provider before deploying to a shared or production environment.
+
 Teacher details are stored separately in `teacher_profiles` and matched to the immutable Keycloak `sub`. The authenticated, read-only `GET /api/me/teacher-profile` endpoint requires the `teacher` realm role and returns only the caller's row; no profile-edit endpoint is exposed. To populate a teacher record, use the Keycloak user's ID (the `sub` claim) as `IdentitySubject` when inserting into `teacher_profiles`, for example:
 
 ```sql
